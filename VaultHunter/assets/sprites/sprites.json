@@ -1,0 +1,1912 @@
+{
+	"buildings/house": {
+		"fh": 130.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 176.0,
+		"note": "anchor = bottom centre of the 5x3 tile footprint",
+		"ox": 88.0,
+		"oy": 126.0,
+		"tint": false
+	},
+	"buildings/inn": {
+		"fh": 162.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 240.0,
+		"note": "anchor = bottom centre of the 7x4 tile footprint",
+		"ox": 120.0,
+		"oy": 158.0,
+		"tint": false
+	},
+	"buildings/lapidary": {
+		"fh": 130.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 144.0,
+		"note": "anchor = bottom centre of the 4x3 tile footprint",
+		"ox": 72.0,
+		"oy": 126.0,
+		"tint": false
+	},
+	"buildings/lodge": {
+		"fh": 194.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 304.0,
+		"note": "anchor = bottom centre of the 9x5 tile footprint",
+		"ox": 152.0,
+		"oy": 190.0,
+		"tint": false
+	},
+	"buildings/smithy": {
+		"fh": 162.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 208.0,
+		"note": "anchor = bottom centre of the 6x4 tile footprint",
+		"ox": 104.0,
+		"oy": 158.0,
+		"tint": false
+	},
+	"buildings/tempering_hall": {
+		"fh": 162.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 240.0,
+		"note": "anchor = bottom centre of the 7x4 tile footprint",
+		"ox": 120.0,
+		"oy": 158.0,
+		"tint": false
+	},
+	"characters/player_armor": {
+		"fh": 52.0,
+		"fps": 10.0,
+		"frames": 5.0,
+		"fw": 40.0,
+		"note": "body-armour layer, tinted by armour grade; frames match player_body",
+		"ox": 20.0,
+		"oy": 40.0,
+		"tint": true
+	},
+	"characters/player_body": {
+		"fh": 52.0,
+		"fps": 10.0,
+		"frames": 5.0,
+		"fw": 40.0,
+		"note": "frame 0 idle, 1-4 walk cycle; faces right",
+		"ox": 20.0,
+		"oy": 40.0,
+		"tint": false
+	},
+	"characters/player_helm": {
+		"fh": 52.0,
+		"fps": 10.0,
+		"frames": 5.0,
+		"fw": 40.0,
+		"note": "helm layer, tinted by helm grade; frames match player_body",
+		"ox": 20.0,
+		"oy": 40.0,
+		"tint": true
+	},
+	"characters/shield": {
+		"fh": 16.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 16.0,
+		"note": "offhand shield, tinted by grade",
+		"ox": 8.0,
+		"oy": 8.0,
+		"tint": true
+	},
+	"characters/sorrel_body": {
+		"fh": 32.0,
+		"fps": 8.0,
+		"frames": 4.0,
+		"fw": 32.0,
+		"note": "Sorrel the gate fox, faces right",
+		"ox": 16.0,
+		"oy": 24.0,
+		"tint": false
+	},
+	"characters/sorrel_tail": {
+		"fh": 16.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 24.0,
+		"note": "one tail; anchor = joint; drawn once per tail",
+		"ox": 20.0,
+		"oy": 10.0,
+		"tint": false
+	},
+	"enemies/beast": {
+		"fh": 96.0,
+		"fps": 6.0,
+		"frames": 4.0,
+		"fw": 96.0,
+		"note": "generic body at radius 16, scaled to the creature's size and tinted per creature; faces right",
+		"ox": 48.0,
+		"oy": 60.0,
+		"tint": true
+	},
+	"enemies/blob": {
+		"fh": 96.0,
+		"fps": 6.0,
+		"frames": 4.0,
+		"fw": 96.0,
+		"note": "generic body at radius 16, scaled to the creature's size and tinted per creature; faces right",
+		"ox": 48.0,
+		"oy": 60.0,
+		"tint": true
+	},
+	"enemies/boar": {
+		"fh": 96.0,
+		"fps": 6.0,
+		"frames": 4.0,
+		"fw": 96.0,
+		"note": "generic body at radius 16, scaled to the creature's size and tinted per creature; faces right",
+		"ox": 48.0,
+		"oy": 60.0,
+		"tint": true
+	},
+	"enemies/boss_crown": {
+		"fh": 20.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "drawn above guardians and rares",
+		"ox": 16.0,
+		"oy": 18.0,
+		"tint": false
+	},
+	"enemies/construct": {
+		"fh": 96.0,
+		"fps": 6.0,
+		"frames": 4.0,
+		"fw": 96.0,
+		"note": "generic body at radius 16, scaled to the creature's size and tinted per creature; faces right",
+		"ox": 48.0,
+		"oy": 60.0,
+		"tint": true
+	},
+	"enemies/flyer": {
+		"fh": 96.0,
+		"fps": 6.0,
+		"frames": 4.0,
+		"fw": 96.0,
+		"note": "generic body at radius 16, scaled to the creature's size and tinted per creature; faces right",
+		"ox": 48.0,
+		"oy": 60.0,
+		"tint": true
+	},
+	"enemies/hare": {
+		"fh": 96.0,
+		"fps": 6.0,
+		"frames": 4.0,
+		"fw": 96.0,
+		"note": "generic body at radius 16, scaled to the creature's size and tinted per creature; faces right",
+		"ox": 48.0,
+		"oy": 60.0,
+		"tint": true
+	},
+	"enemies/humanoid": {
+		"fh": 96.0,
+		"fps": 6.0,
+		"frames": 4.0,
+		"fw": 96.0,
+		"note": "generic body at radius 16, scaled to the creature's size and tinted per creature; faces right",
+		"ox": 48.0,
+		"oy": 60.0,
+		"tint": true
+	},
+	"enemies/stag": {
+		"fh": 96.0,
+		"fps": 6.0,
+		"frames": 4.0,
+		"fw": 96.0,
+		"note": "generic body at radius 16, scaled to the creature's size and tinted per creature; faces right",
+		"ox": 48.0,
+		"oy": 60.0,
+		"tint": true
+	},
+	"enemies/wolf": {
+		"fh": 96.0,
+		"fps": 6.0,
+		"frames": 4.0,
+		"fw": 96.0,
+		"note": "generic body at radius 16, scaled to the creature's size and tinted per creature; faces right",
+		"ox": 48.0,
+		"oy": 60.0,
+		"tint": true
+	},
+	"gather/boulder": {
+		"fh": 28.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 20.0,
+		"tint": false
+	},
+	"gather/boulder_depleted": {
+		"fh": 28.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 20.0,
+		"tint": false
+	},
+	"gather/chest": {
+		"fh": 30.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 24.0,
+		"tint": false
+	},
+	"gather/chest_open": {
+		"fh": 30.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 24.0,
+		"tint": false
+	},
+	"gather/clay": {
+		"fh": 20.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 28.0,
+		"note": "",
+		"ox": 14.0,
+		"oy": 14.0,
+		"tint": false
+	},
+	"gather/clay_depleted": {
+		"fh": 20.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 28.0,
+		"note": "",
+		"ox": 14.0,
+		"oy": 14.0,
+		"tint": false
+	},
+	"gather/coal": {
+		"fh": 28.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 20.0,
+		"tint": false
+	},
+	"gather/coal_depleted": {
+		"fh": 28.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 20.0,
+		"tint": false
+	},
+	"gather/copper": {
+		"fh": 28.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 20.0,
+		"tint": false
+	},
+	"gather/copper_depleted": {
+		"fh": 28.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 20.0,
+		"tint": false
+	},
+	"gather/crate": {
+		"fh": 26.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 26.0,
+		"note": "",
+		"ox": 13.0,
+		"oy": 20.0,
+		"tint": false
+	},
+	"gather/fiber": {
+		"fh": 32.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 28.0,
+		"note": "",
+		"ox": 14.0,
+		"oy": 26.0,
+		"tint": false
+	},
+	"gather/fiber_depleted": {
+		"fh": 32.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 28.0,
+		"note": "",
+		"ox": 14.0,
+		"oy": 26.0,
+		"tint": false
+	},
+	"gather/herbs": {
+		"fh": 24.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 28.0,
+		"note": "",
+		"ox": 14.0,
+		"oy": 18.0,
+		"tint": false
+	},
+	"gather/herbs_depleted": {
+		"fh": 24.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 28.0,
+		"note": "",
+		"ox": 14.0,
+		"oy": 18.0,
+		"tint": false
+	},
+	"gather/iron": {
+		"fh": 28.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 20.0,
+		"tint": false
+	},
+	"gather/iron_depleted": {
+		"fh": 28.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 20.0,
+		"tint": false
+	},
+	"gather/ore_rock": {
+		"fh": 28.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "Deeps ore vein rock, tinted by depth",
+		"ox": 16.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"gather/ore_rock_depleted": {
+		"fh": 28.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"gather/ore_specks": {
+		"fh": 28.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "ore glints, tinted by the ore's colour",
+		"ox": 16.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"gather/pine": {
+		"fh": 88.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 56.0,
+		"note": "Resin",
+		"ox": 28.0,
+		"oy": 80.0,
+		"tint": false
+	},
+	"gather/pine_depleted": {
+		"fh": 88.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 56.0,
+		"note": "",
+		"ox": 28.0,
+		"oy": 80.0,
+		"tint": false
+	},
+	"gather/scavenge": {
+		"fh": 20.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 30.0,
+		"note": "rubble pile, tinted by vault colour",
+		"ox": 15.0,
+		"oy": 13.0,
+		"tint": true
+	},
+	"gather/tree": {
+		"fh": 80.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "Timber",
+		"ox": 32.0,
+		"oy": 70.0,
+		"tint": false
+	},
+	"gather/tree_depleted": {
+		"fh": 80.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "",
+		"ox": 32.0,
+		"oy": 70.0,
+		"tint": false
+	},
+	"items/axe": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/body": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/bomb": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/bow": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/claw": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/clay": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/cloth": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/crossbow": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/crowns": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": false
+	},
+	"items/dagger": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/drop": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/feet": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/fish": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/food": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/gem_cut": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/gem_rough": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/hammer": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/hands": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/head": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/hide": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/ingot": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/keystone": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/leaf": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/legs": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/log": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/meat": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/neck": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/orb": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/ore": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/pickaxe": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/potion": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/pouch": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/ring": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/shard": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/sheaf": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/shield": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/spear": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/staff": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/star": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/stone": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/sword": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/trinket": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/trophy": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"items/wand": {
+		"fh": 32,
+		"fps": 8,
+		"frames": 1,
+		"fw": 32,
+		"note": "item icon",
+		"ox": 16,
+		"oy": 16,
+		"tint": true
+	},
+	"npcs/bryn_tallow": {
+		"fh": 44.0,
+		"fps": 2.0,
+		"frames": 2.0,
+		"fw": 32.0,
+		"note": "town NPC idle",
+		"ox": 16.0,
+		"oy": 34.0,
+		"tint": false
+	},
+	"npcs/marla_coin": {
+		"fh": 44.0,
+		"fps": 2.0,
+		"frames": 2.0,
+		"fw": 32.0,
+		"note": "town NPC idle",
+		"ox": 16.0,
+		"oy": 34.0,
+		"tint": false
+	},
+	"npcs/nan_hobble": {
+		"fh": 44.0,
+		"fps": 2.0,
+		"frames": 2.0,
+		"fw": 32.0,
+		"note": "town NPC idle",
+		"ox": 16.0,
+		"oy": 34.0,
+		"tint": false
+	},
+	"npcs/npc": {
+		"fh": 44.0,
+		"fps": 2.0,
+		"frames": 2.0,
+		"fw": 32.0,
+		"note": "town NPC idle",
+		"ox": 16.0,
+		"oy": 34.0,
+		"tint": false
+	},
+	"npcs/orrin_vey": {
+		"fh": 44.0,
+		"fps": 2.0,
+		"frames": 2.0,
+		"fw": 32.0,
+		"note": "town NPC idle",
+		"ox": 16.0,
+		"oy": 34.0,
+		"tint": false
+	},
+	"npcs/tamsin_reed": {
+		"fh": 44.0,
+		"fps": 2.0,
+		"frames": 2.0,
+		"fw": 32.0,
+		"note": "town NPC idle",
+		"ox": 16.0,
+		"oy": 34.0,
+		"tint": false
+	},
+	"npcs/warden_hesk_morrow": {
+		"fh": 44.0,
+		"fps": 2.0,
+		"frames": 2.0,
+		"fw": 32.0,
+		"note": "town NPC idle",
+		"ox": 16.0,
+		"oy": 34.0,
+		"tint": false
+	},
+	"props/barrel": {
+		"fh": 32.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 20.0,
+		"note": "",
+		"ox": 10.0,
+		"oy": 28.0,
+		"tint": false
+	},
+	"props/bones": {
+		"fh": 16.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 24.0,
+		"note": "",
+		"ox": 12.0,
+		"oy": 10.0,
+		"tint": false
+	},
+	"props/brazier": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 4.0,
+		"fw": 24.0,
+		"note": "",
+		"ox": 12.0,
+		"oy": 36.0,
+		"tint": false
+	},
+	"props/bush_0": {
+		"fh": 24.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "variant 0",
+		"ox": 16.0,
+		"oy": 18.0,
+		"tint": false
+	},
+	"props/bush_1": {
+		"fh": 24.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "variant 1",
+		"ox": 16.0,
+		"oy": 18.0,
+		"tint": false
+	},
+	"props/bush_2": {
+		"fh": 24.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "variant 2",
+		"ox": 16.0,
+		"oy": 18.0,
+		"tint": false
+	},
+	"props/campfire": {
+		"fh": 36.0,
+		"fps": 8.0,
+		"frames": 4.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 26.0,
+		"tint": false
+	},
+	"props/cart": {
+		"fh": 28.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 44.0,
+		"note": "",
+		"ox": 22.0,
+		"oy": 20.0,
+		"tint": false
+	},
+	"props/crystal": {
+		"fh": 36.0,
+		"fps": 4.0,
+		"frames": 4.0,
+		"fw": 28.0,
+		"note": "tinted by depth/vault colour",
+		"ox": 12.0,
+		"oy": 30.0,
+		"tint": true
+	},
+	"props/deadtree": {
+		"fh": 48.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 42.0,
+		"tint": false
+	},
+	"props/fence": {
+		"fh": 20.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 36.0,
+		"note": "",
+		"ox": 18.0,
+		"oy": 16.0,
+		"tint": false
+	},
+	"props/flower_0": {
+		"fh": 20.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 24.0,
+		"note": "variant 0",
+		"ox": 12.0,
+		"oy": 12.0,
+		"tint": false
+	},
+	"props/flower_1": {
+		"fh": 20.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 24.0,
+		"note": "variant 1",
+		"ox": 12.0,
+		"oy": 12.0,
+		"tint": false
+	},
+	"props/flower_2": {
+		"fh": 20.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 24.0,
+		"note": "variant 2",
+		"ox": 12.0,
+		"oy": 12.0,
+		"tint": false
+	},
+	"props/gate_arch": {
+		"fh": 64.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 40.0,
+		"note": "one of the ten Gate Circle arches",
+		"ox": 20.0,
+		"oy": 60.0,
+		"tint": false
+	},
+	"props/gate_arch_glow": {
+		"fh": 64.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 40.0,
+		"note": "overlay when the arch's band is cleared, tinted by grade colour",
+		"ox": 20.0,
+		"oy": 60.0,
+		"tint": true
+	},
+	"props/grave": {
+		"fh": 32.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 20.0,
+		"note": "",
+		"ox": 10.0,
+		"oy": 28.0,
+		"tint": false
+	},
+	"props/kiln": {
+		"fh": 48.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 40.0,
+		"note": "",
+		"ox": 20.0,
+		"oy": 42.0,
+		"tint": false
+	},
+	"props/lamp": {
+		"fh": 52.0,
+		"fps": 2.0,
+		"frames": 2.0,
+		"fw": 16.0,
+		"note": "",
+		"ox": 8.0,
+		"oy": 48.0,
+		"tint": false
+	},
+	"props/lilypad_0": {
+		"fh": 16.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 16.0,
+		"note": "variant 0",
+		"ox": 8.0,
+		"oy": 8.0,
+		"tint": false
+	},
+	"props/lilypad_1": {
+		"fh": 16.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 16.0,
+		"note": "variant 1",
+		"ox": 8.0,
+		"oy": 8.0,
+		"tint": false
+	},
+	"props/mushroom_0": {
+		"fh": 20.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 24.0,
+		"note": "variant 0",
+		"ox": 12.0,
+		"oy": 14.0,
+		"tint": true
+	},
+	"props/mushroom_1": {
+		"fh": 20.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 24.0,
+		"note": "variant 1",
+		"ox": 12.0,
+		"oy": 14.0,
+		"tint": true
+	},
+	"props/pillar": {
+		"fh": 56.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "tinted by the vault's wall colour",
+		"ox": 16.0,
+		"oy": 50.0,
+		"tint": true
+	},
+	"props/pine_0": {
+		"fh": 88.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 56.0,
+		"note": "variant 0",
+		"ox": 28.0,
+		"oy": 80.0,
+		"tint": false
+	},
+	"props/pine_1": {
+		"fh": 88.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 56.0,
+		"note": "variant 1",
+		"ox": 28.0,
+		"oy": 80.0,
+		"tint": false
+	},
+	"props/pine_2": {
+		"fh": 88.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 56.0,
+		"note": "variant 2",
+		"ox": 28.0,
+		"oy": 80.0,
+		"tint": false
+	},
+	"props/reeds_0": {
+		"fh": 32.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 24.0,
+		"note": "variant 0",
+		"ox": 12.0,
+		"oy": 28.0,
+		"tint": false
+	},
+	"props/reeds_1": {
+		"fh": 32.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 24.0,
+		"note": "variant 1",
+		"ox": 12.0,
+		"oy": 28.0,
+		"tint": false
+	},
+	"props/rock_0": {
+		"fh": 28.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 36.0,
+		"note": "variant 0",
+		"ox": 18.0,
+		"oy": 19.0,
+		"tint": false
+	},
+	"props/rock_1": {
+		"fh": 28.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 36.0,
+		"note": "variant 1",
+		"ox": 18.0,
+		"oy": 19.0,
+		"tint": false
+	},
+	"props/rock_2": {
+		"fh": 28.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 36.0,
+		"note": "variant 2",
+		"ox": 18.0,
+		"oy": 19.0,
+		"tint": false
+	},
+	"props/ruin_0": {
+		"fh": 56.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 24.0,
+		"note": "variant 0",
+		"ox": 12.0,
+		"oy": 50.0,
+		"tint": false
+	},
+	"props/ruin_1": {
+		"fh": 56.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 24.0,
+		"note": "variant 1",
+		"ox": 12.0,
+		"oy": 50.0,
+		"tint": false
+	},
+	"props/ruin_2": {
+		"fh": 56.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 24.0,
+		"note": "variant 2",
+		"ox": 12.0,
+		"oy": 50.0,
+		"tint": false
+	},
+	"props/sign": {
+		"fh": 36.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 32.0,
+		"tint": false
+	},
+	"props/stalagmite_0": {
+		"fh": 44.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 20.0,
+		"note": "variant 0",
+		"ox": 10.0,
+		"oy": 40.0,
+		"tint": true
+	},
+	"props/stalagmite_1": {
+		"fh": 44.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 20.0,
+		"note": "variant 1",
+		"ox": 10.0,
+		"oy": 40.0,
+		"tint": true
+	},
+	"props/stall_0": {
+		"fh": 48.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 68.0,
+		"note": "variant 0",
+		"ox": 34.0,
+		"oy": 42.0,
+		"tint": false
+	},
+	"props/stall_1": {
+		"fh": 48.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 68.0,
+		"note": "variant 1",
+		"ox": 34.0,
+		"oy": 42.0,
+		"tint": false
+	},
+	"props/stall_2": {
+		"fh": 48.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 68.0,
+		"note": "variant 2",
+		"ox": 34.0,
+		"oy": 42.0,
+		"tint": false
+	},
+	"props/statue": {
+		"fh": 64.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 36.0,
+		"note": "",
+		"ox": 18.0,
+		"oy": 58.0,
+		"tint": true
+	},
+	"props/tent": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 52.0,
+		"note": "",
+		"ox": 26.0,
+		"oy": 34.0,
+		"tint": false
+	},
+	"props/torch": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 4.0,
+		"fw": 16.0,
+		"note": "",
+		"ox": 8.0,
+		"oy": 36.0,
+		"tint": false
+	},
+	"props/trap_down": {
+		"fh": 32.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 16.0,
+		"tint": false
+	},
+	"props/trap_up": {
+		"fh": 32.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 16.0,
+		"tint": false
+	},
+	"props/trap_warn": {
+		"fh": 32.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 16.0,
+		"tint": false
+	},
+	"props/tree_0": {
+		"fh": 80.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "variant 0",
+		"ox": 32.0,
+		"oy": 70.0,
+		"tint": false
+	},
+	"props/tree_1": {
+		"fh": 80.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "variant 1",
+		"ox": 32.0,
+		"oy": 70.0,
+		"tint": false
+	},
+	"props/tree_2": {
+		"fh": 80.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "variant 2",
+		"ox": 32.0,
+		"oy": 70.0,
+		"tint": false
+	},
+	"props/well": {
+		"fh": 62.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 44.0,
+		"note": "",
+		"ox": 22.0,
+		"oy": 44.0,
+		"tint": false
+	},
+	"stations/anvil": {
+		"fh": 20.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 12.0,
+		"tint": false
+	},
+	"stations/arch": {
+		"fh": 80.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 52.0,
+		"note": "vault arch stone, tinted per vault",
+		"ox": 26.0,
+		"oy": 76.0,
+		"tint": true
+	},
+	"stations/arch_glow": {
+		"fh": 80.0,
+		"fps": 8.0,
+		"frames": 8.0,
+		"fw": 52.0,
+		"note": "portal glow, tinted per vault",
+		"ox": 26.0,
+		"oy": 76.0,
+		"tint": true
+	},
+	"stations/bed": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 22.0,
+		"tint": false
+	},
+	"stations/board": {
+		"fh": 48.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 44.0,
+		"note": "",
+		"ox": 22.0,
+		"oy": 44.0,
+		"tint": false
+	},
+	"stations/furnace": {
+		"fh": 68.0,
+		"fps": 8.0,
+		"frames": 4.0,
+		"fw": 48.0,
+		"note": "",
+		"ox": 24.0,
+		"oy": 62.0,
+		"tint": false
+	},
+	"stations/garden_growing": {
+		"fh": 44.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 84.0,
+		"note": "",
+		"ox": 42.0,
+		"oy": 26.0,
+		"tint": false
+	},
+	"stations/garden_ready": {
+		"fh": 44.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 84.0,
+		"note": "",
+		"ox": 42.0,
+		"oy": 26.0,
+		"tint": false
+	},
+	"stations/gate_altar": {
+		"fh": 84.0,
+		"fps": 4.0,
+		"frames": 8.0,
+		"fw": 84.0,
+		"note": "",
+		"ox": 42.0,
+		"oy": 42.0,
+		"tint": false
+	},
+	"stations/home_forge": {
+		"fh": 68.0,
+		"fps": 8.0,
+		"frames": 4.0,
+		"fw": 48.0,
+		"note": "",
+		"ox": 24.0,
+		"oy": 62.0,
+		"tint": false
+	},
+	"stations/ladder": {
+		"fh": 38.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 28.0,
+		"note": "",
+		"ox": 14.0,
+		"oy": 32.0,
+		"tint": false
+	},
+	"stations/pit": {
+		"fh": 48.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 48.0,
+		"note": "Deeps entrance / descend",
+		"ox": 24.0,
+		"oy": 24.0,
+		"tint": false
+	},
+	"stations/temper_anvil": {
+		"fh": 24.0,
+		"fps": 3.0,
+		"frames": 2.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 16.0,
+		"tint": false
+	},
+	"vfx/explosion": {
+		"fh": 128.0,
+		"fps": 14.0,
+		"frames": 6.0,
+		"fw": 128.0,
+		"note": "",
+		"ox": 64.0,
+		"oy": 64.0,
+		"tint": true
+	},
+	"vfx/hit": {
+		"fh": 32.0,
+		"fps": 16.0,
+		"frames": 4.0,
+		"fw": 32.0,
+		"note": "",
+		"ox": 16.0,
+		"oy": 16.0,
+		"tint": true
+	},
+	"vfx/proj_arrow": {
+		"fh": 8.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 26.0,
+		"note": "points right",
+		"ox": 13.0,
+		"oy": 4.0,
+		"tint": false
+	},
+	"vfx/proj_bolt": {
+		"fh": 10.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 26.0,
+		"note": "",
+		"ox": 13.0,
+		"oy": 5.0,
+		"tint": false
+	},
+	"vfx/proj_bomb": {
+		"fh": 18.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 18.0,
+		"note": "",
+		"ox": 9.0,
+		"oy": 9.0,
+		"tint": true
+	},
+	"vfx/proj_orb": {
+		"fh": 18.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 18.0,
+		"note": "spells and enemy shots, tinted by element",
+		"ox": 9.0,
+		"oy": 9.0,
+		"tint": true
+	},
+	"vfx/ring": {
+		"fh": 128.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 128.0,
+		"note": "expanding ring, radius 60",
+		"ox": 64.0,
+		"oy": 64.0,
+		"tint": true
+	},
+	"vfx/slash": {
+		"fh": 140.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 140.0,
+		"note": "melee swing: 120 degree arc, radius 64, pointing right",
+		"ox": 70.0,
+		"oy": 70.0,
+		"tint": true
+	},
+	"vfx/spark": {
+		"fh": 10.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 10.0,
+		"note": "particle",
+		"ox": 5.0,
+		"oy": 5.0,
+		"tint": true
+	},
+	"vfx/telegraph_circle": {
+		"fh": 128.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 128.0,
+		"note": "ground attack warning, radius 62",
+		"ox": 64.0,
+		"oy": 64.0,
+		"tint": true
+	},
+	"vfx/telegraph_line": {
+		"fh": 32.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "charge warning, stretched along the path",
+		"ox": 0.0,
+		"oy": 16.0,
+		"tint": true
+	},
+	"vfx/void_rift": {
+		"fh": 128.0,
+		"fps": 6.0,
+		"frames": 4.0,
+		"fw": 128.0,
+		"note": "",
+		"ox": 64.0,
+		"oy": 64.0,
+		"tint": true
+	},
+	"weapons/bellstaff": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/blade": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/crescent": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/crossbow": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/cutlass": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/dagger": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/greataxe": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/greatsword": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/hammer": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/longsword": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/shortbow": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/spear": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/staff": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/trident": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/wand": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/warhammer": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	},
+	"weapons/whip-blade": {
+		"fh": 40.0,
+		"fps": 8.0,
+		"frames": 1.0,
+		"fw": 64.0,
+		"note": "held weapon pointing right; anchor = grip; tinted by grade",
+		"ox": 14.0,
+		"oy": 20.0,
+		"tint": true
+	}
+}

@@ -1,0 +1,213 @@
+extends "res://scripts/ui/win.gd"
+## The Gate Circle (open a Vault) and the Vault Hunter's Journal (read-only, with bestiary and help).
+
+const HELP = """[Controls]
+WASD move · Mouse aim · Left click attack · Right click weapon skill
+Space dodge roll · Shift sprint · Q cast spell · Tab / mouse wheel change spell
+E interact, gather, fish (face water) · 1-4 quick items
+I character & pack · C crafting · J journal · M map · Esc menu · F5 save
+
+[The loop]
+1. Gather or buy 2 Fieldstone, 1 Copper Ore, 1 Resin; craft a Blank Keystone.
+2. Attune it with the Vault's own material (Rootcellar Warrens: 2 Timber).
+3. Open the gate at the Gate Circle in Kindlemark. The Keystone is spent.
+4. Fight through the wings to the Heart. Beat the guardian for its trophy.
+5. Leave through the Heart Arch. Sell, craft, upgrade, go again.
+
+[Tips]
+Guardians and creatures have weaknesses: hit them with the right element (spells, signature gear, bombs) for +50%.
+Smelt ore at the Forge Row furnace (2 ore + 1 Coal). The Deeps below Coppervein Mine hold better ore. A pickaxe breaks rock one grade above its own.
+Clear every Vault of a band to rise in rank: higher ranks let you wear higher grades, and Voidmark wakes the Outer Ring.
+Watch your Hunger: cook real meals at a kitchen or campfire. Well-fed hunters hit harder.
+Sorrel the gate fox will follow you and fetch loot if you pet her."""
+
+var readonly := false
+var tabs: TabContainer
+var list: ItemList
+var detail: VBoxContainer
+var best_list: ItemList
+var best_detail: Label
+var sel := ""
+
+func build() -> void:
+	tabs = TabContainer.new()
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(tabs)
+	var row := K.hbox(10)
+	row.name = "Vaults"
+	tabs.add_child(row)
+	list = K.item_list()
+	list.custom_minimum_size.x = 380
+	list.size_flags_horizontal = Control.SIZE_FILL
+	list.item_selected.connect(_on_sel)
+	row.add_child(list)
+	var sc := ScrollContainer.new()
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	detail = K.vbox(6)
+	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(detail)
+	row.add_child(sc)
+	var brow := K.hbox(10)
+	brow.name = "Bestiary"
+	tabs.add_child(brow)
+	best_list = K.item_list()
+	best_list.custom_minimum_size.x = 380
+	best_list.size_flags_horizontal = Control.SIZE_FILL
+	best_list.item_selected.connect(_on_best)
+	brow.add_child(best_list)
+	best_detail = K.label("Creatures you have slain appear here with their weaknesses.", 14, K.TEXT, true)
+	K.expand(best_detail)
+	brow.add_child(best_detail)
+	var hs := ScrollContainer.new()
+	hs.name = "Help"
+	var hl := K.label(HELP, 14, K.TEXT, true)
+	hl.custom_minimum_size.x = 900
+	hs.add_child(hl)
+	tabs.add_child(hs)
+	var q := K.vbox(6)
+	q.name = "Quests"
+	tabs.add_child(q)
+
+func open(arg = null) -> void:
+	readonly = arg == "journal"
+	tabs.set_tab_hidden(1, not readonly)
+	tabs.set_tab_hidden(2, not readonly)
+	tabs.set_tab_hidden(3, not readonly)
+	tabs.current_tab = 0
+	super.open(arg)
+
+func refresh() -> void:
+	title_lbl.text = ("Vault Hunter's Journal" if readonly else "The Gate Circle") + " · Rank: %s · %d / 40 Vaults cleared" % [Game.rank_name(), _cleared_count()]
+	list.clear()
+	var sel_i := -1
+	for v in DB.vaults:
+		var has_key := Game.count(v["keystone_id"]) > 0
+		var done: int = Game.cleared.get(v["id"], 0)
+		var txt := "B%d · %s" % [v["band"], v["name"]]
+		if done > 0:
+			txt += "  ✔%d" % done
+		if has_key:
+			txt += "  🗝"
+		var i := K.add_item(list, txt, v["keystone_id"], v["band"], v["id"])
+		if not Game.vault_open_ok(v):
+			list.set_item_custom_fg_color(i, Color(0.5, 0.45, 0.55))
+		elif has_key:
+			list.set_item_custom_fg_color(i, K.GOOD)
+		if v["id"] == sel:
+			sel_i = i
+	if Game.count("deep_keystone") > 0 or Game.cleared.has("the_undergate") or Game.rank() >= 9:
+		var u: Dictionary = DB.undergate
+		var ut: String = "?? · The Undergate" + ("  ✔%d" % Game.cleared["the_undergate"] if Game.cleared.has("the_undergate") else "") + ("  🗝" if Game.count("deep_keystone") > 0 else "")
+		var ui := K.add_item(list, ut, "deep_keystone", 10, "the_undergate")
+		list.set_item_custom_fg_color(ui, Color(0.85, 0.7, 1.0))
+		if sel == "the_undergate":
+			sel_i = ui
+	if sel_i >= 0:
+		list.select(sel_i)
+	_detail()
+	best_list.clear()
+	var names := Game.seen_creatures.keys()
+	names.sort()
+	for n in names:
+		best_list.add_item(n)
+	_fill_quests()
+
+func _cleared_count() -> int:
+	var c := 0
+	for v in DB.vaults:
+		if Game.cleared.get(v["id"], 0) > 0:
+			c += 1
+	return c
+
+func _on_sel(i: int) -> void:
+	sel = list.get_item_metadata(i)
+	_detail()
+
+func _on_best(i: int) -> void:
+	var n := best_list.get_item_text(i)
+	var d: Dictionary = Game.seen_creatures.get(n, {})
+	var vn := ""
+	if DB.vault_by_id.has(d.get("vault", "")):
+		vn = DB.vault_by_id[d["vault"]]["name"]
+	best_detail.text = "%s\n%s\n\nWeak to: %s\nResists: %s\nSlain: %d" % [n, ("Found in " + vn) if vn != "" else "Found in the Vale", ", ".join(d.get("weak", [])) if d.get("weak", []).size() > 0 else "-", ", ".join(d.get("resist", [])) if d.get("resist", []).size() > 0 else "-", Game.kills.get(n, 0)]
+
+func _detail() -> void:
+	K.clear(detail)
+	if sel == "":
+		detail.add_child(K.label("Choose a Vault. Each opens only to its own Keystone, which you forge yourself: 1 Blank Keystone plus the Vault's own material.\n\nBands 7-10 are the Outer Ring: their black arches wake at Voidmark rank.", 14, K.DIM, true))
+		return
+	var v: Dictionary = DB.vault_by_id[sel]
+	detail.add_child(K.label(v["name"], 20, v["theme"]["accent"]))
+	detail.add_child(K.label("Band %d · Levels %s · Cleared %d times" % [v["band"], v["levels"], Game.cleared.get(v["id"], 0)], 13, K.DIM))
+	detail.add_child(K.label("Guardian: %s (weak to %s)" % [v["guardian"], ", ".join(v["guardian_weak_to"]) if v["guardian_weak_to"].size() > 0 else "nothing known"], 14, K.TEXT, true))
+	detail.add_child(K.label("Rare: %s, in the %s" % [v["rare"]["name"], v["rare"]["lair"]], 13, K.DIM, true))
+	detail.add_child(K.sep())
+	detail.add_child(K.label("Keystone: " + v["keystone"], 14, K.GOLD))
+	var rid: String = DB.recipes_for.get(v["keystone_id"], [""])[0]
+	if rid != "":
+		var r: Dictionary = DB.recipes[rid]
+		for inp in r["ins"]:
+			detail.add_child(K.cost_row(inp[0], inp[1], Game.count(inp[0])))
+		if not readonly:
+			var h := K.hbox(6)
+			var cb := K.button("Craft Keystone", _craft_key.bind(rid), 160)
+			cb.disabled = not Game.can_afford(r)
+			h.add_child(cb)
+			detail.add_child(h)
+	detail.add_child(K.sep())
+	detail.add_child(K.label("Drops", 14, K.GOLD))
+	for k in ["common_id", "uncommon_id", "elite_id", "trophy_id", "shard_id", "rare_id"]:
+		var id: String = v[k]
+		if id == "":
+			continue
+		var h := K.hbox(6)
+		h.add_child(K.icon(id, -1, 22))
+		var lab: String = {"common_id": "common", "uncommon_id": "uncommon", "elite_id": "elite (" + v["elite_name"] + ")", "trophy_id": "guardian trophy", "shard_id": "shard", "rare_id": "rare"}[k]
+		h.add_child(K.label("%s  (%s)  · have %d" % [DB.iname(id), lab, Game.count(id)], 13))
+		detail.add_child(h)
+	var pats: Array = []
+	for r in DB.recipe_list:
+		if r.get("vault", "") == v["name"] and r["out"] != v["keystone_id"]:
+			pats.append(DB.iname(r["out"]))
+	if pats.size() > 0:
+		detail.add_child(K.label("Patterns: " + ", ".join(pats), 13, K.DIM, true))
+	var cs: Array = []
+	for c in v["creatures"]:
+		cs.append(c["name"])
+	detail.add_child(K.label("Creatures: " + ", ".join(cs), 13, K.DIM, true))
+	if not readonly:
+		detail.add_child(K.sep())
+		var ok := Game.vault_open_ok(v)
+		var has_key := Game.count(v["keystone_id"]) > 0
+		if not ok:
+			detail.add_child(K.label("The black arch stays dark. It wakes at Voidmark rank.", 14, K.BAD, true))
+		elif not has_key:
+			detail.add_child(K.label("The arch stays dark. You need its Keystone.", 14, K.BAD, true))
+		var b := K.button("Open the %s gate" % v["name"], _open_gate.bind(v["id"]), 260)
+		b.disabled = not (ok and has_key)
+		detail.add_child(b)
+
+func _craft_key(rid: String) -> void:
+	Game.craft(rid)
+	refresh()
+
+func _open_gate(vid: String) -> void:
+	var v: Dictionary = DB.vault_by_id[vid]
+	if not Game.take(v["keystone_id"], 1):
+		return
+	visible = false
+	main.enter_vault(v)
+
+func _fill_quests() -> void:
+	var q: VBoxContainer = tabs.get_child(3)
+	K.clear(q)
+	q.add_child(K.label("Lodge Primer", 17, K.GOLD))
+	for i in Game.QUEST_STEPS.size() - 1:
+		var done := Game.quest_stage > i
+		var cur := Game.quest_stage == i
+		q.add_child(K.label(("✔ " if done else ("➤ " if cur else "· ")) + Game.QUEST_STEPS[i], 14, K.GOOD if done else (K.GOLD if cur else K.DIM)))
+	q.add_child(K.sep())
+	q.add_child(K.label("Contracts (manage at the Lodge board)", 17, K.GOLD))
+	for c in Game.contracts:
+		q.add_child(K.label(main.contract_text(c), 14, K.GOOD if Game.contract_done(c) else K.TEXT, true))

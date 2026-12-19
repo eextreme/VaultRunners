@@ -1,0 +1,2827 @@
+{
+ "Rootcellar Warrens": [
+  {
+   "name": "Burrow Gnawer",
+   "weak": [
+    "fire"
+   ],
+   "resist": []
+  },
+  {
+   "name": "Mossback Toad",
+   "weak": [
+    "slash"
+   ],
+   "resist": [
+    "poison"
+   ]
+  },
+  {
+   "name": "Sporecap Shambler",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "blunt",
+    "poison"
+   ]
+  },
+  {
+   "name": "Thornhide Matron",
+   "weak": [
+    "fire"
+   ],
+   "resist": [
+    "pierce"
+   ]
+  },
+  {
+   "name": "The Rootmother",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "poison",
+    "blunt"
+   ]
+  },
+  {
+   "name": "Glitterhoard Gnawer",
+   "weak": [
+    "fire",
+    "blunt"
+   ],
+   "resist": [
+    "pierce"
+   ]
+  }
+ ],
+ "Drowned Chapel": [
+  {
+   "name": "Bellwater Drowner",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "pierce"
+   ]
+  },
+  {
+   "name": "Candle Wisp",
+   "weak": [
+    "frost"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "fire"
+   ]
+  },
+  {
+   "name": "Barnacle Crawler",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Choir Revenant",
+   "weak": [
+    "holy",
+    "blunt"
+   ],
+   "resist": [
+    "poison",
+    "frost"
+   ]
+  },
+  {
+   "name": "Abbess Silt",
+   "weak": [
+    "holy",
+    "lightning"
+   ],
+   "resist": [
+    "frost",
+    "poison"
+   ]
+  },
+  {
+   "name": "Bell-Hearted Founder",
+   "weak": [
+    "blunt",
+    "holy"
+   ],
+   "resist": [
+    "slash",
+    "pierce"
+   ]
+  }
+ ],
+ "Cinderpit Mine": [
+  {
+   "name": "Cinder Imp",
+   "weak": [
+    "frost"
+   ],
+   "resist": [
+    "fire"
+   ]
+  },
+  {
+   "name": "Slag Mite",
+   "weak": [
+    "blunt",
+    "frost"
+   ],
+   "resist": [
+    "fire",
+    "slash"
+   ]
+  },
+  {
+   "name": "Coal-Eyed Miner",
+   "weak": [
+    "holy",
+    "frost"
+   ],
+   "resist": [
+    "fire",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Foreman Brand",
+   "weak": [
+    "frost",
+    "holy"
+   ],
+   "resist": [
+    "fire"
+   ]
+  },
+  {
+   "name": "The Furnace Wyrmling",
+   "weak": [
+    "frost",
+    "pierce"
+   ],
+   "resist": [
+    "fire"
+   ]
+  },
+  {
+   "name": "Ember Paymaster",
+   "weak": [
+    "frost",
+    "blunt"
+   ],
+   "resist": [
+    "fire",
+    "pierce"
+   ]
+  }
+ ],
+ "Grumbald's Larder": [
+  {
+   "name": "Crumb Beetle",
+   "weak": [
+    "pierce",
+    "fire"
+   ],
+   "resist": [
+    "blunt"
+   ]
+  },
+  {
+   "name": "Jam Ooze",
+   "weak": [
+    "fire",
+    "frost"
+   ],
+   "resist": [
+    "blunt",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Risen Dough Golem",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "pierce",
+    "blunt"
+   ]
+  },
+  {
+   "name": "Kitchen Mouser",
+   "weak": [
+    "pierce",
+    "fire"
+   ],
+   "resist": [
+    "blunt"
+   ]
+  },
+  {
+   "name": "Grumbald the Giant Cook",
+   "weak": [
+    "pierce",
+    "frost"
+   ],
+   "resist": [
+    "blunt",
+    "fire"
+   ]
+  },
+  {
+   "name": "Rindbore Weevil Queen",
+   "weak": [
+    "fire",
+    "blunt"
+   ],
+   "resist": [
+    "pierce",
+    "poison"
+   ]
+  }
+ ],
+ "Glasswing Orchard": [
+  {
+   "name": "Glasswing Wasp",
+   "weak": [
+    "blunt",
+    "frost"
+   ],
+   "resist": [
+    "pierce"
+   ]
+  },
+  {
+   "name": "Amber Grub",
+   "weak": [
+    "slash",
+    "fire"
+   ],
+   "resist": [
+    "blunt"
+   ]
+  },
+  {
+   "name": "Orchard Scarecrow",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "pierce"
+   ]
+  },
+  {
+   "name": "Hive Lancer",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Queen Vitrea",
+   "weak": [
+    "blunt",
+    "fire"
+   ],
+   "resist": [
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Cider-Drunk Glasswing",
+   "weak": [
+    "frost",
+    "blunt"
+   ],
+   "resist": [
+    "poison",
+    "pierce"
+   ]
+  }
+ ],
+ "Orvald's Barrow": [
+  {
+   "name": "Barrow Thrall",
+   "weak": [
+    "blunt",
+    "holy"
+   ],
+   "resist": [
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Grave Hound",
+   "weak": [
+    "holy",
+    "fire"
+   ],
+   "resist": [
+    "poison"
+   ]
+  },
+  {
+   "name": "Tomb Archer",
+   "weak": [
+    "blunt",
+    "holy"
+   ],
+   "resist": [
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Barrow Knight",
+   "weak": [
+    "blunt",
+    "holy"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Mound-King Orvald",
+   "weak": [
+    "holy",
+    "fire"
+   ],
+   "resist": [
+    "poison",
+    "frost",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Barrow Embalmer",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "poison",
+    "pierce"
+   ]
+  }
+ ],
+ "Whispering Library": [
+  {
+   "name": "Inkling",
+   "weak": [
+    "fire",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Animated Tome",
+   "weak": [
+    "fire"
+   ],
+   "resist": [
+    "pierce"
+   ]
+  },
+  {
+   "name": "Shelf Mimic",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "The Overdue",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "arcane",
+    "poison"
+   ]
+  },
+  {
+   "name": "The Index",
+   "weak": [
+    "fire",
+    "lightning"
+   ],
+   "resist": [
+    "arcane",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Runaway Manuscript",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "pierce",
+    "blunt"
+   ]
+  }
+ ],
+ "Steamveil Baths": [
+  {
+   "name": "Bathhouse Leech",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "blunt"
+   ]
+  },
+  {
+   "name": "Lather Ooze",
+   "weak": [
+    "lightning",
+    "frost"
+   ],
+   "resist": [
+    "blunt",
+    "slash"
+   ]
+  },
+  {
+   "name": "Marble Attendant",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "fire"
+   ]
+  },
+  {
+   "name": "Scaldshell Snapper",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "fire"
+   ]
+  },
+  {
+   "name": "The Boiling Dowager",
+   "weak": [
+    "frost",
+    "lightning"
+   ],
+   "resist": [
+    "fire",
+    "pierce",
+    "slash"
+   ]
+  },
+  {
+   "name": "Great Drain Eel",
+   "weak": [
+    "lightning",
+    "frost"
+   ],
+   "resist": [
+    "slash",
+    "fire"
+   ]
+  }
+ ],
+ "Clockwork Foundry": [
+  {
+   "name": "Rivet Swarm",
+   "weak": [
+    "lightning",
+    "blunt"
+   ],
+   "resist": [
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Cogwork Sentry",
+   "weak": [
+    "lightning",
+    "blunt"
+   ],
+   "resist": [
+    "poison",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Boiler Golem",
+   "weak": [
+    "frost",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "fire",
+    "poison"
+   ]
+  },
+  {
+   "name": "Steam Warden",
+   "weak": [
+    "frost",
+    "lightning"
+   ],
+   "resist": [
+    "fire",
+    "pierce"
+   ]
+  },
+  {
+   "name": "The Grand Regulator",
+   "weak": [
+    "lightning",
+    "blunt"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Rejected Masterwork",
+   "weak": [
+    "lightning",
+    "blunt"
+   ],
+   "resist": [
+    "pierce",
+    "poison"
+   ]
+  }
+ ],
+ "Mycelium Cathedral": [
+  {
+   "name": "Sporeling",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "poison"
+   ]
+  },
+  {
+   "name": "Cap Brute",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "blunt",
+    "poison"
+   ]
+  },
+  {
+   "name": "Mindspore Puppet",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "poison",
+    "frost"
+   ]
+  },
+  {
+   "name": "Mycel Priest",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "poison"
+   ]
+  },
+  {
+   "name": "The Bloom That Thinks",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "poison",
+    "blunt"
+   ]
+  },
+  {
+   "name": "Chorus Husk",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "poison",
+    "blunt"
+   ]
+  }
+ ],
+ "Ashen Battlefield": [
+  {
+   "name": "Ash Legionnaire",
+   "weak": [
+    "blunt",
+    "frost"
+   ],
+   "resist": [
+    "pierce",
+    "fire"
+   ]
+  },
+  {
+   "name": "Banner Wraith",
+   "weak": [
+    "holy",
+    "frost"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "fire"
+   ]
+  },
+  {
+   "name": "Siege Crawler",
+   "weak": [
+    "fire",
+    "blunt"
+   ],
+   "resist": [
+    "pierce",
+    "slash"
+   ]
+  },
+  {
+   "name": "Warlord's Herald",
+   "weak": [
+    "frost",
+    "holy"
+   ],
+   "resist": [
+    "fire",
+    "slash"
+   ]
+  },
+  {
+   "name": "Marshal Cindervane",
+   "weak": [
+    "frost",
+    "holy"
+   ],
+   "resist": [
+    "fire",
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Ash Sapper",
+   "weak": [
+    "frost",
+    "pierce"
+   ],
+   "resist": [
+    "fire",
+    "blunt"
+   ]
+  }
+ ],
+ "Sweltering Glasshouse": [
+  {
+   "name": "Needlebeak Hummer",
+   "weak": [
+    "blunt",
+    "frost"
+   ],
+   "resist": [
+    "pierce"
+   ]
+  },
+  {
+   "name": "Pitcher Lurker",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "blunt",
+    "poison"
+   ]
+  },
+  {
+   "name": "Orchid Mantis",
+   "weak": [
+    "fire",
+    "blunt"
+   ],
+   "resist": [
+    "poison"
+   ]
+  },
+  {
+   "name": "Grafted Gardener",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "poison",
+    "blunt"
+   ]
+  },
+  {
+   "name": "The Stranglewood",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "blunt",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Carrion Titan Bloom",
+   "weak": [
+    "fire",
+    "frost"
+   ],
+   "resist": [
+    "poison",
+    "blunt"
+   ]
+  }
+ ],
+ "Frostbound Citadel": [
+  {
+   "name": "Snowmaw Wolf",
+   "weak": [
+    "fire"
+   ],
+   "resist": [
+    "frost"
+   ]
+  },
+  {
+   "name": "Rimeguard",
+   "weak": [
+    "fire",
+    "blunt"
+   ],
+   "resist": [
+    "frost",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Ice Wraith",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "frost",
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Glacial Templar",
+   "weak": [
+    "fire",
+    "lightning"
+   ],
+   "resist": [
+    "frost",
+    "slash"
+   ]
+  },
+  {
+   "name": "The Winter Regent",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "frost",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Frostbitten Physician",
+   "weak": [
+    "fire",
+    "blunt"
+   ],
+   "resist": [
+    "frost",
+    "poison"
+   ]
+  }
+ ],
+ "Serpent Bazaar": [
+  {
+   "name": "Basket Serpent",
+   "weak": [
+    "frost",
+    "slash"
+   ],
+   "resist": [
+    "poison"
+   ]
+  },
+  {
+   "name": "Coil Merchant",
+   "weak": [
+    "frost",
+    "holy"
+   ],
+   "resist": [
+    "poison"
+   ]
+  },
+  {
+   "name": "Venom Dancer",
+   "weak": [
+    "frost",
+    "blunt"
+   ],
+   "resist": [
+    "poison"
+   ]
+  },
+  {
+   "name": "Scale Broker",
+   "weak": [
+    "frost",
+    "holy"
+   ],
+   "resist": [
+    "poison",
+    "arcane"
+   ]
+  },
+  {
+   "name": "Matriarch Velisse",
+   "weak": [
+    "frost",
+    "holy"
+   ],
+   "resist": [
+    "poison",
+    "arcane"
+   ]
+  },
+  {
+   "name": "Pawnbroker Serpent",
+   "weak": [
+    "frost",
+    "slash"
+   ],
+   "resist": [
+    "poison",
+    "arcane"
+   ]
+  }
+ ],
+ "Storm Spire": [
+  {
+   "name": "Thunder Hawk",
+   "weak": [
+    "frost",
+    "pierce"
+   ],
+   "resist": [
+    "lightning"
+   ]
+  },
+  {
+   "name": "Static Elemental",
+   "weak": [
+    "frost",
+    "poison"
+   ],
+   "resist": [
+    "lightning",
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Spire Acolyte",
+   "weak": [
+    "frost",
+    "blunt"
+   ],
+   "resist": [
+    "lightning"
+   ]
+  },
+  {
+   "name": "Tempest Knight",
+   "weak": [
+    "frost",
+    "poison"
+   ],
+   "resist": [
+    "lightning",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Storm-Caller Ivo Rask",
+   "weak": [
+    "poison",
+    "blunt"
+   ],
+   "resist": [
+    "lightning",
+    "frost"
+   ]
+  },
+  {
+   "name": "Lightning-Caught Delver",
+   "weak": [
+    "slash",
+    "holy"
+   ],
+   "resist": [
+    "lightning",
+    "pierce"
+   ]
+  }
+ ],
+ "Becalmed Armada": [
+  {
+   "name": "Fog-Gull",
+   "weak": [
+    "holy",
+    "lightning"
+   ],
+   "resist": [
+    "pierce",
+    "slash"
+   ]
+  },
+  {
+   "name": "Thirsting Deckhand",
+   "weak": [
+    "holy",
+    "fire"
+   ],
+   "resist": [
+    "frost",
+    "poison"
+   ]
+  },
+  {
+   "name": "Wakened Figurehead",
+   "weak": [
+    "fire",
+    "blunt"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "frost"
+   ]
+  },
+  {
+   "name": "Fog Quartermaster",
+   "weak": [
+    "holy",
+    "fire"
+   ],
+   "resist": [
+    "frost",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "The Becalmed Admiral",
+   "weak": [
+    "holy",
+    "fire"
+   ],
+   "resist": [
+    "frost",
+    "pierce",
+    "shadow"
+   ]
+  },
+  {
+   "name": "Mutineer Captain",
+   "weak": [
+    "holy",
+    "fire"
+   ],
+   "resist": [
+    "frost",
+    "pierce"
+   ]
+  }
+ ],
+ "Abyssal Reef": [
+  {
+   "name": "Lantern Angler",
+   "weak": [
+    "lightning",
+    "fire"
+   ],
+   "resist": [
+    "frost"
+   ]
+  },
+  {
+   "name": "Reef Stalker",
+   "weak": [
+    "lightning",
+    "blunt"
+   ],
+   "resist": [
+    "pierce",
+    "frost"
+   ]
+  },
+  {
+   "name": "Brine Siren",
+   "weak": [
+    "lightning",
+    "fire"
+   ],
+   "resist": [
+    "frost"
+   ]
+  },
+  {
+   "name": "Tide Warden",
+   "weak": [
+    "lightning"
+   ],
+   "resist": [
+    "frost",
+    "pierce"
+   ]
+  },
+  {
+   "name": "The Undertow",
+   "weak": [
+    "lightning"
+   ],
+   "resist": [
+    "frost",
+    "blunt"
+   ]
+  },
+  {
+   "name": "Lighthouse Crab",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "pierce",
+    "slash"
+   ]
+  }
+ ],
+ "Dreaming Menagerie": [
+  {
+   "name": "Grinning Marionette",
+   "weak": [
+    "slash",
+    "fire"
+   ],
+   "resist": [
+    "poison",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Laughing Hound",
+   "weak": [
+    "holy",
+    "fire"
+   ],
+   "resist": [
+    "poison"
+   ]
+  },
+  {
+   "name": "Stilt Walker",
+   "weak": [
+    "slash",
+    "blunt"
+   ],
+   "resist": [
+    "frost"
+   ]
+  },
+  {
+   "name": "The Ringmaster's Shadow",
+   "weak": [
+    "holy",
+    "fire"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "The Ringmaster Who Isn't",
+   "weak": [
+    "holy",
+    "fire"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison",
+    "frost"
+   ]
+  },
+  {
+   "name": "Star-Act Beast",
+   "weak": [
+    "fire",
+    "pierce"
+   ],
+   "resist": [
+    "blunt",
+    "shadow"
+   ]
+  }
+ ],
+ "Molten Throne": [
+  {
+   "name": "Magma Hound",
+   "weak": [
+    "frost"
+   ],
+   "resist": [
+    "fire"
+   ]
+  },
+  {
+   "name": "Salamander Priest",
+   "weak": [
+    "frost"
+   ],
+   "resist": [
+    "fire"
+   ]
+  },
+  {
+   "name": "Obsidian Knight",
+   "weak": [
+    "blunt",
+    "frost"
+   ],
+   "resist": [
+    "fire",
+    "slash"
+   ]
+  },
+  {
+   "name": "Lava Titan Shard",
+   "weak": [
+    "frost"
+   ],
+   "resist": [
+    "fire",
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "King Basalt",
+   "weak": [
+    "frost",
+    "blunt"
+   ],
+   "resist": [
+    "fire",
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Basalt Ferryman",
+   "weak": [
+    "frost",
+    "blunt"
+   ],
+   "resist": [
+    "fire",
+    "slash"
+   ]
+  }
+ ],
+ "Wandering Hermitage": [
+  {
+   "name": "Scute Tick",
+   "weak": [
+    "fire",
+    "blunt"
+   ],
+   "resist": [
+    "pierce",
+    "frost"
+   ]
+  },
+  {
+   "name": "Hushed Brother",
+   "weak": [
+    "lightning",
+    "slash"
+   ],
+   "resist": [
+    "poison",
+    "frost"
+   ]
+  },
+  {
+   "name": "Bonedrop Vulture",
+   "weak": [
+    "pierce",
+    "lightning"
+   ],
+   "resist": [
+    "frost"
+   ]
+  },
+  {
+   "name": "The Abbot Unspeaking",
+   "weak": [
+    "fire",
+    "lightning"
+   ],
+   "resist": [
+    "blunt",
+    "frost",
+    "shadow"
+   ]
+  },
+  {
+   "name": "The Waking Peak",
+   "weak": [
+    "lightning",
+    "arcane"
+   ],
+   "resist": [
+    "blunt",
+    "frost",
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Avalanche Ram",
+   "weak": [
+    "fire",
+    "pierce"
+   ],
+   "resist": [
+    "frost",
+    "slash",
+    "blunt"
+   ]
+  }
+ ],
+ "Starfall Observatory": [
+  {
+   "name": "Astral Moth",
+   "weak": [
+    "fire",
+    "lightning"
+   ],
+   "resist": [
+    "void"
+   ]
+  },
+  {
+   "name": "Void Lens",
+   "weak": [
+    "blunt",
+    "holy"
+   ],
+   "resist": [
+    "arcane",
+    "void"
+   ]
+  },
+  {
+   "name": "Constellation Knight",
+   "weak": [
+    "shadow",
+    "holy"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "void"
+   ]
+  },
+  {
+   "name": "Astronomer Remnant",
+   "weak": [
+    "holy",
+    "blunt"
+   ],
+   "resist": [
+    "void",
+    "arcane"
+   ]
+  },
+  {
+   "name": "The Falling Star",
+   "weak": [
+    "shadow",
+    "frost"
+   ],
+   "resist": [
+    "fire",
+    "void",
+    "arcane"
+   ]
+  },
+  {
+   "name": "Runaway Planet",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "void",
+    "arcane",
+    "pierce"
+   ]
+  }
+ ],
+ "Clockless Labyrinth": [
+  {
+   "name": "Echo Duplicate",
+   "weak": [
+    "holy",
+    "arcane"
+   ],
+   "resist": [
+    "poison"
+   ]
+  },
+  {
+   "name": "Hourglass Golem",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Rewind Wraith",
+   "weak": [
+    "holy",
+    "arcane"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "The Minute Hand",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "The Unwound",
+   "weak": [
+    "holy",
+    "lightning"
+   ],
+   "resist": [
+    "poison",
+    "arcane",
+    "void"
+   ]
+  },
+  {
+   "name": "Watchwork Wolf",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  }
+ ],
+ "Lattice Heart": [
+  {
+   "name": "Unmade Thing",
+   "weak": [
+    "arcane",
+    "holy"
+   ],
+   "resist": [
+    "poison"
+   ]
+  },
+  {
+   "name": "Lattice Sentinel",
+   "weak": [
+    "blunt",
+    "void"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Gate Echo",
+   "weak": [
+    "void",
+    "holy"
+   ],
+   "resist": [
+    "poison",
+    "arcane"
+   ]
+  },
+  {
+   "name": "Wright-Construct",
+   "weak": [
+    "void",
+    "blunt"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison",
+    "arcane"
+   ]
+  },
+  {
+   "name": "The First Keystone",
+   "weak": [
+    "void"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison",
+    "arcane",
+    "frost",
+    "fire"
+   ]
+  },
+  {
+   "name": "Loom Spinner",
+   "weak": [
+    "blunt",
+    "void"
+   ],
+   "resist": [
+    "slash",
+    "poison",
+    "arcane"
+   ]
+  }
+ ],
+ "Necropolis of the Tall Kings": [
+  {
+   "name": "Natron Beetle",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "frost",
+    "poison"
+   ]
+  },
+  {
+   "name": "Salt Embalmer",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "poison",
+    "shadow"
+   ]
+  },
+  {
+   "name": "Noon Shadow",
+   "weak": [
+    "holy",
+    "fire"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "blunt",
+    "frost"
+   ]
+  },
+  {
+   "name": "The Grand Embalmer",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "poison",
+    "shadow",
+    "frost"
+   ]
+  },
+  {
+   "name": "The Tallest King",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "poison",
+    "frost",
+    "shadow",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Walking Canopic",
+   "weak": [
+    "blunt",
+    "holy"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison",
+    "frost"
+   ]
+  }
+ ],
+ "Shattered Skyway": [
+  {
+   "name": "Tatterkite",
+   "weak": [
+    "fire",
+    "pierce"
+   ],
+   "resist": [
+    "lightning"
+   ]
+  },
+  {
+   "name": "Cloud Reaver",
+   "weak": [
+    "lightning",
+    "blunt"
+   ],
+   "resist": [
+    "frost"
+   ]
+  },
+  {
+   "name": "Gale Serpent",
+   "weak": [
+    "frost",
+    "arcane"
+   ],
+   "resist": [
+    "slash",
+    "lightning"
+   ]
+  },
+  {
+   "name": "The Tollkeeper",
+   "weak": [
+    "blunt",
+    "void"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "lightning"
+   ]
+  },
+  {
+   "name": "The Cloud Shepherd",
+   "weak": [
+    "fire",
+    "void"
+   ],
+   "resist": [
+    "lightning",
+    "frost",
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Kitebone Corsair",
+   "weak": [
+    "fire",
+    "lightning"
+   ],
+   "resist": [
+    "frost",
+    "pierce"
+   ]
+  }
+ ],
+ "Bonepetal Garden": [
+  {
+   "name": "Knucklevine Crawler",
+   "weak": [
+    "fire",
+    "blunt"
+   ],
+   "resist": [
+    "poison",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Deadhand Gardener",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "poison",
+    "shadow"
+   ]
+  },
+  {
+   "name": "Spinestalk Lily",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "The Topiarist",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "shadow",
+    "poison",
+    "pierce"
+   ]
+  },
+  {
+   "name": "The Ossuary Rose",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "poison",
+    "shadow",
+    "pierce",
+    "frost"
+   ]
+  },
+  {
+   "name": "Bellgrave Sexton",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "poison",
+    "shadow",
+    "frost"
+   ]
+  }
+ ],
+ "Sunken Colossus": [
+  {
+   "name": "Rivet Leech",
+   "weak": [
+    "lightning",
+    "fire"
+   ],
+   "resist": [
+    "blunt",
+    "frost"
+   ]
+  },
+  {
+   "name": "Bilge Tender",
+   "weak": [
+    "lightning",
+    "blunt"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Bulkhead Brute",
+   "weak": [
+    "lightning",
+    "frost"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "The Drowned Foreman",
+   "weak": [
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison",
+    "frost"
+   ]
+  },
+  {
+   "name": "The Undrowned Heart",
+   "weak": [
+    "frost",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison",
+    "fire"
+   ]
+  },
+  {
+   "name": "Anchorlink Eel",
+   "weak": [
+    "blunt",
+    "fire"
+   ],
+   "resist": [
+    "lightning",
+    "frost",
+    "poison"
+   ]
+  }
+ ],
+ "Godstone Quarry": [
+  {
+   "name": "Spallmite",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Blockhauler",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison",
+    "frost"
+   ]
+  },
+  {
+   "name": "Ammonite Roller",
+   "weak": [
+    "blunt",
+    "arcane"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "frost",
+    "poison"
+   ]
+  },
+  {
+   "name": "The Plumbline Overseer",
+   "weak": [
+    "blunt",
+    "void"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison",
+    "lightning"
+   ]
+  },
+  {
+   "name": "The Half-Hewn God",
+   "weak": [
+    "blunt",
+    "void"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "frost",
+    "poison",
+    "lightning"
+   ]
+  },
+  {
+   "name": "Petrified Herald",
+   "weak": [
+    "blunt",
+    "void"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "lightning",
+    "poison"
+   ]
+  }
+ ],
+ "Dawnspire Sanctum": [
+  {
+   "name": "Gilt Seraphling",
+   "weak": [
+    "shadow",
+    "blunt"
+   ],
+   "resist": [
+    "fire",
+    "holy"
+   ]
+  },
+  {
+   "name": "Kindled Chorister",
+   "weak": [
+    "frost",
+    "shadow"
+   ],
+   "resist": [
+    "fire",
+    "holy"
+   ]
+  },
+  {
+   "name": "Sunwing Paladin",
+   "weak": [
+    "shadow",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "fire",
+    "holy"
+   ]
+  },
+  {
+   "name": "The Gilded Hierophant",
+   "weak": [
+    "shadow",
+    "void"
+   ],
+   "resist": [
+    "fire",
+    "holy",
+    "arcane"
+   ]
+  },
+  {
+   "name": "The Unsetting Sun",
+   "weak": [
+    "shadow",
+    "void"
+   ],
+   "resist": [
+    "fire",
+    "holy",
+    "lightning",
+    "arcane"
+   ]
+  },
+  {
+   "name": "Quenchborn Recreant",
+   "weak": [
+    "holy",
+    "frost"
+   ],
+   "resist": [
+    "fire",
+    "shadow",
+    "slash"
+   ]
+  }
+ ],
+ "Wyrmgrave Peaks": [
+  {
+   "name": "Scree Drakeling",
+   "weak": [
+    "pierce",
+    "blunt"
+   ],
+   "resist": [
+    "frost",
+    "fire"
+   ]
+  },
+  {
+   "name": "Ribnest Wyvern",
+   "weak": [
+    "pierce",
+    "lightning"
+   ],
+   "resist": [
+    "frost",
+    "poison"
+   ]
+  },
+  {
+   "name": "Marrowfrost Wurm",
+   "weak": [
+    "fire",
+    "blunt"
+   ],
+   "resist": [
+    "frost",
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Stormcrest Matriarch",
+   "weak": [
+    "pierce",
+    "poison"
+   ],
+   "resist": [
+    "lightning",
+    "frost",
+    "slash"
+   ]
+  },
+  {
+   "name": "Ossarch the Eldest",
+   "weak": [
+    "pierce",
+    "void"
+   ],
+   "resist": [
+    "fire",
+    "lightning",
+    "frost",
+    "slash"
+   ]
+  },
+  {
+   "name": "Thawwake War-Drake",
+   "weak": [
+    "fire",
+    "blunt"
+   ],
+   "resist": [
+    "frost",
+    "slash",
+    "pierce"
+   ]
+  }
+ ],
+ "Mirror Court": [
+  {
+   "name": "Shard Courtier",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Quicksilver Hound",
+   "weak": [
+    "blunt",
+    "fire",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Mirrorborn Double",
+   "weak": [
+    "blunt",
+    "holy"
+   ],
+   "resist": [
+    "poison",
+    "pierce"
+   ]
+  },
+  {
+   "name": "The Glass Chamberlain",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "arcane"
+   ]
+  },
+  {
+   "name": "The Reflected Queen",
+   "weak": [
+    "blunt",
+    "lightning",
+    "holy"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison",
+    "arcane"
+   ]
+  },
+  {
+   "name": "Reflected Dancing-Master",
+   "weak": [
+    "blunt",
+    "holy"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "arcane"
+   ]
+  }
+ ],
+ "Oathhold Minster": [
+  {
+   "name": "Pewter Squire",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "poison",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Empty Hauberk",
+   "weak": [
+    "blunt",
+    "holy"
+   ],
+   "resist": [
+    "pierce",
+    "poison",
+    "shadow"
+   ]
+  },
+  {
+   "name": "Buttress Drake",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "fire",
+    "poison"
+   ]
+  },
+  {
+   "name": "Gonfalon Knight",
+   "weak": [
+    "lightning",
+    "fire"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "frost",
+    "shadow"
+   ]
+  },
+  {
+   "name": "The Captain of Empty Saddles",
+   "weak": [
+    "lightning",
+    "void"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "frost",
+    "poison",
+    "shadow"
+   ]
+  },
+  {
+   "name": "Ashmanger War-Drake",
+   "weak": [
+    "pierce",
+    "lightning"
+   ],
+   "resist": [
+    "fire",
+    "slash",
+    "frost"
+   ]
+  }
+ ],
+ "Hungering Maw": [
+  {
+   "name": "Gutworm",
+   "weak": [
+    "fire",
+    "frost"
+   ],
+   "resist": [
+    "poison"
+   ]
+  },
+  {
+   "name": "Bile Strider",
+   "weak": [
+    "blunt",
+    "frost"
+   ],
+   "resist": [
+    "poison"
+   ]
+  },
+  {
+   "name": "Clotwarden",
+   "weak": [
+    "fire",
+    "lightning"
+   ],
+   "resist": [
+    "poison",
+    "slash"
+   ]
+  },
+  {
+   "name": "Tapeworm Regent",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "poison",
+    "blunt"
+   ]
+  },
+  {
+   "name": "The Ever-Hungry",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "poison",
+    "slash",
+    "blunt",
+    "void"
+   ]
+  },
+  {
+   "name": "Swallowed Bellwarden",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "poison",
+    "blunt",
+    "slash"
+   ]
+  }
+ ],
+ "Drowned Moon": [
+  {
+   "name": "Moon-Moth",
+   "weak": [
+    "fire",
+    "lightning"
+   ],
+   "resist": [
+    "frost"
+   ]
+  },
+  {
+   "name": "Tide-Hound",
+   "weak": [
+    "lightning",
+    "fire"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "frost"
+   ]
+  },
+  {
+   "name": "Regolith Hermit",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "frost"
+   ]
+  },
+  {
+   "name": "Ebb Shepherd",
+   "weak": [
+    "lightning",
+    "blunt"
+   ],
+   "resist": [
+    "frost",
+    "pierce",
+    "arcane"
+   ]
+  },
+  {
+   "name": "The Waning Queen",
+   "weak": [
+    "lightning",
+    "fire"
+   ],
+   "resist": [
+    "frost",
+    "arcane",
+    "holy",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Penumbra Moth",
+   "weak": [
+    "fire",
+    "lightning"
+   ],
+   "resist": [
+    "frost",
+    "shadow",
+    "arcane"
+   ]
+  }
+ ],
+ "Wrights' Vivarium": [
+  {
+   "name": "Vat-Spawn",
+   "weak": [
+    "fire",
+    "lightning"
+   ],
+   "resist": [
+    "blunt",
+    "poison"
+   ]
+  },
+  {
+   "name": "Grafthound",
+   "weak": [
+    "fire",
+    "slash"
+   ],
+   "resist": [
+    "poison"
+   ]
+  },
+  {
+   "name": "Glassback Brute",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Vivarium Curator",
+   "weak": [
+    "lightning",
+    "blunt"
+   ],
+   "resist": [
+    "poison",
+    "pierce",
+    "arcane"
+   ]
+  },
+  {
+   "name": "Specimen Prime",
+   "weak": [
+    "lightning",
+    "fire"
+   ],
+   "resist": [
+    "poison",
+    "slash",
+    "pierce",
+    "arcane"
+   ]
+  },
+  {
+   "name": "Cullpit Amalgam",
+   "weak": [
+    "fire",
+    "lightning"
+   ],
+   "resist": [
+    "poison",
+    "pierce",
+    "frost"
+   ]
+  }
+ ],
+ "Inkwrack Sea": [
+  {
+   "name": "Errant Glyph",
+   "weak": [
+    "fire",
+    "frost"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Quillback Eel",
+   "weak": [
+    "lightning",
+    "fire"
+   ],
+   "resist": [
+    "poison",
+    "pierce",
+    "shadow"
+   ]
+  },
+  {
+   "name": "Sketchbeast",
+   "weak": [
+    "fire",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison",
+    "frost"
+   ]
+  },
+  {
+   "name": "Redacting Scribe",
+   "weak": [
+    "fire",
+    "lightning"
+   ],
+   "resist": [
+    "arcane",
+    "poison",
+    "pierce",
+    "shadow"
+   ]
+  },
+  {
+   "name": "The Erasing Hand",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "arcane",
+    "shadow",
+    "poison",
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Outline Kraken",
+   "weak": [
+    "fire",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison",
+    "shadow"
+   ]
+  }
+ ],
+ "The Worldforge": [
+  {
+   "name": "Spark Tender",
+   "weak": [
+    "frost",
+    "blunt"
+   ],
+   "resist": [
+    "fire"
+   ]
+  },
+  {
+   "name": "Slagwalker",
+   "weak": [
+    "frost",
+    "blunt"
+   ],
+   "resist": [
+    "fire",
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Quench Serpent",
+   "weak": [
+    "frost",
+    "lightning"
+   ],
+   "resist": [
+    "fire",
+    "blunt",
+    "poison"
+   ]
+  },
+  {
+   "name": "Anvil Striker",
+   "weak": [
+    "frost",
+    "lightning"
+   ],
+   "resist": [
+    "fire",
+    "slash",
+    "pierce",
+    "blunt"
+   ]
+  },
+  {
+   "name": "The Worldsmith",
+   "weak": [
+    "frost",
+    "void"
+   ],
+   "resist": [
+    "fire",
+    "blunt",
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Wright Assayer",
+   "weak": [
+    "frost",
+    "blunt"
+   ],
+   "resist": [
+    "fire",
+    "slash",
+    "pierce",
+    "arcane"
+   ]
+  }
+ ],
+ "The Endless Stair": [
+  {
+   "name": "Stair Leech",
+   "weak": [
+    "fire",
+    "holy"
+   ],
+   "resist": [
+    "void",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Lost Tenant",
+   "weak": [
+    "holy",
+    "arcane"
+   ],
+   "resist": [
+    "poison",
+    "pierce",
+    "slash"
+   ]
+  },
+  {
+   "name": "Void Climber",
+   "weak": [
+    "holy",
+    "fire"
+   ],
+   "resist": [
+    "void",
+    "shadow",
+    "slash",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Void Riser",
+   "weak": [
+    "holy",
+    "fire"
+   ],
+   "resist": [
+    "void",
+    "shadow",
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "The Keeper of the Last Step",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "void",
+    "shadow",
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Stairline Fisher",
+   "weak": [
+    "holy",
+    "fire"
+   ],
+   "resist": [
+    "void",
+    "shadow",
+    "pierce"
+   ]
+  }
+ ],
+ "The Unbidden": [
+  {
+   "name": "Welcomer",
+   "weak": [
+    "fire",
+    "blunt"
+   ],
+   "resist": [
+    "poison",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Wrightmask Hound",
+   "weak": [
+    "holy",
+    "blunt"
+   ],
+   "resist": [
+    "poison",
+    "slash"
+   ]
+  },
+  {
+   "name": "Patchwork Guardian",
+   "weak": [
+    "holy",
+    "void"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "frost",
+    "fire",
+    "poison"
+   ]
+  },
+  {
+   "name": "Larder Steward",
+   "weak": [
+    "holy",
+    "lightning"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison",
+    "frost",
+    "blunt"
+   ]
+  },
+  {
+   "name": "The Unbidden Wright",
+   "weak": [
+    "holy"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "poison",
+    "arcane",
+    "fire",
+    "frost",
+    "shadow",
+    "void"
+   ]
+  },
+  {
+   "name": "Name-Reciter",
+   "weak": [
+    "holy",
+    "blunt"
+   ],
+   "resist": [
+    "poison",
+    "pierce",
+    "arcane",
+    "shadow"
+   ]
+  }
+ ],
+ "Wrightshome": [
+  {
+   "name": "Sweeper Mite",
+   "weak": [
+    "fire",
+    "blunt"
+   ],
+   "resist": [
+    "poison",
+    "pierce"
+   ]
+  },
+  {
+   "name": "Doorstep Hound",
+   "weak": [
+    "poison",
+    "lightning"
+   ],
+   "resist": [
+    "shadow",
+    "frost"
+   ]
+  },
+  {
+   "name": "Hearthbrick Brute",
+   "weak": [
+    "frost",
+    "blunt"
+   ],
+   "resist": [
+    "fire",
+    "slash",
+    "pierce",
+    "poison"
+   ]
+  },
+  {
+   "name": "Cradlekeeper",
+   "weak": [
+    "blunt",
+    "lightning"
+   ],
+   "resist": [
+    "poison",
+    "shadow",
+    "arcane"
+   ]
+  },
+  {
+   "name": "The Watchvane",
+   "weak": [
+    "blunt",
+    "void"
+   ],
+   "resist": [
+    "slash",
+    "pierce",
+    "lightning",
+    "frost",
+    "poison"
+   ]
+  },
+  {
+   "name": "Starhive Queen",
+   "weak": [
+    "fire",
+    "frost"
+   ],
+   "resist": [
+    "poison",
+    "pierce",
+    "holy"
+   ]
+  }
+ ]
+}
