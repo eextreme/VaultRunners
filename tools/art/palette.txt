@@ -1,0 +1,17 @@
+# Vault Hunter master palette. One ramp per line: name, then hex colours from dark to light.
+# Every sprite made by tools/art is snapped to these colours, which is what keeps the set consistent.
+# Edit a hex value here and rerun the generators to recolour everything that uses it.
+ink     1a1420 2b2233
+stone   3a3a48 545766 727786 9499a6 b8bcc6 dde0e6
+wood    3b2418 5a3622 7a4f30 9c6b42 bf8c5a dcb47e
+skin    6e4434 a8705a d99e78 f2c9a0
+moss    1f3a2a 2c5a34 3f7a3a 5c9a42 86ba52 b4d672
+water   1c2a4a 2a4878 3a6aa8 5a94cc 8cc0e6 c6e6f6
+brick   4a1a22 7a2a2a a83a32 d0583a e88a5a
+fire    b84a1e e07a2a f2a03a ffd25a fff2a8
+plum    2a1a38 3a2448 5a3a6e 7e5a98 a884c0 d0b4e0
+teal    1a3a3a 2a6a6a 3e9a92 6ac8b8 a8eedc
+sand    6a5a3a 8e7a50 b49e68 d6c28a efe0b0
+cream   c8b89a f0e6cc ffffff
+# Greyscale for tinted sprites (the game multiplies them by a colour). Mostly light values.
+grey    1a1a1a 3c3c3c 5e5e5e 808080 a0a0a0 bebebe d6d6d6 ebebeb ffffff
