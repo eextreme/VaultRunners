@@ -77,6 +77,8 @@ Open `VaultHunter/project.godot` in Godot 4.7 and press F5, or run:
 ```
 # headless smoke test of the whole loop (writes user://test_save.json, not your save)
 Godot4.7.exe --headless --path VaultHunter -- --autotest
+# rewrite assets/sprites/CATALOGUE.md (art briefs) from the sprite specs
+Godot4.7.exe --headless --path VaultHunter -- --catalogue
 # re-bake missing placeholder sprites (needs a window)
 Godot4.7.exe --path VaultHunter -- --bake-sprites
 # renders screenshots to %APPDATA%\Godot\app_userdata\Vault Hunter- Ashgrove Vale\shots

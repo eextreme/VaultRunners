@@ -51,6 +51,11 @@ func _ready() -> void:
 	_make_windows()
 	get_tree().paused = true
 	open_window("menu", "title")
+	if "--catalogue" in OS.get_cmdline_user_args():
+		load("res://scripts/gfx/catalogue.gd").write()
+		print("[CATALOGUE] written")
+		get_tree().quit()
+		return
 	if "--bake-sprites" in OS.get_cmdline_user_args():
 		var bk = load("res://scripts/gfx/sprite_baker.gd").new()
 		add_child(bk)

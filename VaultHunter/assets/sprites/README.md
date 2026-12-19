@@ -4,7 +4,10 @@ Every visual in the game is a PNG in this folder. The current files are **placeh
 `scripts/gfx/painters.gd`. To use real art, overwrite a PNG with your own file at the same path.
 You don't need to change any code.
 
-`CATALOGUE.md` lists every file with its frame size, frame count, anchor, and whether it is tinted.
+`CATALOGUE.md` is the art brief: a style guide (perspective, scale, palette, lighting, how tinting works), then every file with
+its frame size, frame count, anchor, what it is, where it appears and what kind of art suits it. It also lists the creatures
+and items that share each generic sprite. The briefs live in `scripts/gfx/sprite_briefs.gd`. After editing them, rerun
+`Godot4.7.exe --headless --path VaultHunter -- --catalogue` to rewrite the catalogue.
 
 ## Rules
 
