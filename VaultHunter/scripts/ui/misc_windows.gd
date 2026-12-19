@@ -193,7 +193,7 @@ class MenuWin extends "res://scripts/ui/win.gd":
 					box.add_child(K.button("Continue", main.start_game.bind(true), 300))
 				box.add_child(K.button("New Hunter", main.start_game.bind(false), 300))
 				box.add_child(K.button("Quit", main.quit_game, 300))
-				box.add_child(K.label("WASD move · mouse aim · LMB attack · RMB skill · Space dodge · Q spell · E interact · I/C/J/M menus", 13, K.DIM, true))
+				box.add_child(K.label("WASD move · mouse aim · LMB attack · RMB/Q/E/R/T abilities · Space dodge · F interact · I/K/C/J/M menus", 13, K.DIM, true))
 			"pause":
 				title_lbl.text = "Paused"
 				box.add_child(K.button("Resume", close, 300))

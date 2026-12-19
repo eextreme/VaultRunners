@@ -19,14 +19,13 @@ Open `VaultHunter/project.godot` in Godot 4.7 and press F5, or run:
 | WASD | Move |
 | Mouse | Aim |
 | Left click | Attack with your weapon (melee arc, arrows, bolts or magic, by weapon type) |
-| Right click | Weapon skill: Whirlwind (melee), Volley (bows), Arcane Burst (wands and staves) |
+| Right click, Q, E, R, T | Ability slots. Bind any unlocked spell or weapon art to any slot in the Disciplines window (K). Defaults: Weapon Skill, Firebolt, Stone Shard, Water Jet, Gust |
 | Space | Dodge roll (brief invulnerability) |
 | Shift | Sprint |
-| Q | Cast the selected spell |
-| Tab / mouse wheel | Change spell |
-| E | Interact, gather, or fish (face the water) |
+| F | Interact, gather, or fish (face the water) |
 | 1-4 | Quick slots (potions, food, bombs) |
 | I | Character sheet and pack |
+| K | Disciplines: skills, ability bindings, infusions |
 | C | Crafting |
 | J | Journal (vaults, bestiary, quests, help) |
 | M | Map |
@@ -55,6 +54,22 @@ Open `VaultHunter/project.godot` in Godot 4.7 and press F5, or run:
   - craft, smelt, cook, cut and exalt, each tied to the right station
   - Free Forge: a pattern plus an ingot, with an optional trophy or rare drop for a bonus
   - Tempering Hall: upgrades at the data's odds and costs, gem sockets, salvage
+- **Disciplines**: six skills that level (1 to 30) by being used. Each level adds damage and a school bonus, and levels 5, 10, 15, 20 and 25 unlock spells, weapon arts and passives:
+  - **Fire**: Firebolt, Fire Wall, Meteor; Kindling, Wildfire (burning foes explode), Phoenix Heart (cheat death)
+  - **Earth** (blunt damage): Stone Shard, Earthen Spikes (root), Quake (stun); Bedrock, Aftershock, Stoneskin
+  - **Water** (frost damage): Water Jet, Frost Nova, Healing Tide, Maelstrom (pulls foes in); Undertow, Wellspring
+  - **Wind** (lightning damage): Gust (interrupts wind-ups), Chain Lightning, Tailwind, Cyclone; Eye of the Storm, Zephyr
+  - **Melee**: Whirlwind, Dash Strike, Sundering Blow; Momentum, Bloodthirst, Executioner
+  - **Ranged**: Volley, Rain of Arrows, Piercing Shot; Steady Aim, Ricochet, Hunter's Mark
+  - Elemental combos: Water Soaks, then Fire makes Steam, Wind Conducts (stun) and Earth Mudlocks (root). Wind spreads burns (Firestorm), and Fire on Sundered foes is Magma.
+  - **Infusion**: each Fire, Earth, Water or Wind spell you cast charges your weapon with its element (up to 3, oldest drops, fades after 12 s). With 2 or 3 charged, your next melee swing or ranged shot releases the ability for that set where it strikes:
+    - 10 pairs, such as Flare (Fire + Fire), Scald (Fire + Water), Quagmire (Earth + Water) and Thunderhead (Water + Wind)
+    - 4 pure triples: Inferno, Tectonic Break, Tidal Wave, Hurricane
+    - 4 mixed triples: Meteor Swarm, Plasma Storm, Avalanche, Obsidian Eruption
+    - two of one element plus a third releases the mixed pair at 140%, with a bonus from the doubled element
+    - one element on its own imbues your weapon hits (and a staff or wand's attacks) with it
+  - Weapon arts need the right weapon: melee arts a melee weapon, ranged arts a bow or crossbow. Weapon Skill adapts: Whirlwind, Volley, or Arcane Burst with a staff or wand.
+  - The other five spells (Holy Smite, Venom Spray, Void Rift, Shadow Step, Arcane Barrage) are lore spells that still unlock by character level.
 - **Progression**:
   - XP, levels and attribute points
   - Lodge ranks (clear a whole band to rank up), which gate gear grade and the Outer Ring
@@ -65,7 +80,7 @@ Open `VaultHunter/project.godot` in Godot 4.7 and press F5, or run:
 ## Layout
 
 - `data/`: game data (re-create it with `python ../tools/build_data.py`)
-- `scripts/core/`: `db.gd` (data), `game.gd` (player state and rules), `spawns.gd`, procedural `icons.gd` and `tilegen.gd`
+- `scripts/core/`: `db.gd` (data), `game.gd` (player state and rules), `skills.gd` (disciplines, spells, arts, passives, combos, slots), `infusion.gd` (infusion recipes), `spawns.gd`, procedural `icons.gd` and `tilegen.gd`
 - `scripts/world/`: `overworld.gd`, `mine.gd`, `vault.gd` (built on `world.gd`)
 - `scripts/entities/`: player, enemies, projectiles, gathering, stations, effects
 - `scripts/ui/`: HUD and windows

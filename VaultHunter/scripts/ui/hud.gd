@@ -1,8 +1,9 @@
 extends Control
-## Heads-up display: bars, quick slots, spell, minimap, quest tracker, log, prompts, boss bar.
+## Heads-up display: bars, quick slots, ability slots, infusion, minimap, quest tracker, log, prompts, boss bar.
 
 const K = preload("res://scripts/ui/kit.gd")
 const Icons = preload("res://scripts/core/icons.gd")
+const Skills = preload("res://scripts/core/skills.gd")
 
 var log_box: VBoxContainer
 var quest_lbl: Label
@@ -99,8 +100,8 @@ func _draw() -> void:
 	# xp
 	draw_rect(Rect2(0, vs.y - 6, vs.x, 6), Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(0, vs.y - 6, vs.x * float(Game.xp) / Game.xp_next(), 6), Color(0.85, 0.7, 0.25))
-	# ---- quick slots + spell
-	var qx := vs.x / 2 - 170
+	# ---- quick slots + ability slots
+	var qx := vs.x / 2 - 290
 	var qy := vs.y - 76
 	for i in 4:
 		var r := Rect2(qx + i * 60, qy, 52, 52)
@@ -112,25 +113,90 @@ func _draw() -> void:
 			draw_texture_rect(Icons.item_tex(id), r.grow(-8), false, Color(Icons.item_mod(id), 1.0 if n > 0 else 0.3))
 			_text(r.position + Vector2(r.size.x - 18, r.size.y - 4), str(n), 12, Color.WHITE)
 		_text(r.position + Vector2(4, 14), str(i + 1), 12, K.GOLD)
-	var s: Dictionary = Game.player.current_spell()
-	var sr := Rect2(qx + 250, qy - 4, 60, 60)
-	draw_rect(sr, Color(0.08, 0.07, 0.08, 0.85))
-	if s.size() > 0:
-		var col: Color = DB.ELEMENT_COLORS[s["elem"]]
-		draw_rect(sr, col, false, 2)
-		draw_circle(sr.get_center(), 18, Color(col, 0.35))
-		draw_circle(sr.get_center(), 10, col)
-		var cd: float = Game.player.spell_cds.get(s["id"], 0.0)
-		if cd > 0:
-			draw_rect(Rect2(sr.position, Vector2(sr.size.x, sr.size.y * clampf(cd / s["cd"], 0, 1))), Color(0, 0, 0, 0.6))
-		_text(sr.position + Vector2(4, 14), "Q", 12, K.GOLD)
-		_text(Vector2(sr.get_center().x, sr.end.y + 14), "%s (%d)" % [s["name"], Game.player.spell_cost(s)], 12, col.lightened(0.3), true)
-		if Game.mana < Game.player.spell_cost(s):
-			draw_rect(sr, Color(0.2, 0.2, 0.6, 0.35))
-	var prof: Dictionary = st["prof"]
-	var sk := "Arcane Burst (15 mana)" if prof.get("magic", false) else ("Volley (30 stamina)" if prof["kind"] == "proj" else "Whirlwind (30 stamina)")
-	_text(Vector2(qx + 330, qy + 20), "RMB: " + sk, 12, K.DIM)
-	_text(Vector2(qx + 330, qy + 38), "Tab: next spell", 12, K.DIM)
+	var ax := qx + 262
+	for j in Skills.SLOTS.size():
+		var sl: Array = Skills.SLOTS[j]
+		var ab: Dictionary = Game.player.slot_ability(sl[0])
+		var r2 := Rect2(ax + j * 62, qy, 54, 54)
+		draw_rect(r2, Color(0.08, 0.07, 0.08, 0.85))
+		if ab.size() > 0:
+			var col: Color = DB.ELEMENT_COLORS.get(ab.get("elem", ""), Skills.color(ab.get("school", "")))
+			if ab["kind"] == "art":
+				col = Skills.color(ab.get("school", "")) if ab.get("school", "") != "" else Color(0.85, 0.75, 1.0)
+			var usable: bool = Game.knows(ab) or ab["id"] == "arcaneburst"
+			if ab["kind"] == "art" and ab.get("school", "") in ["melee", "ranged"] and Game.player.art_kind() != ab["school"]:
+				usable = false
+			draw_rect(r2, col if usable else Color(0.3, 0.28, 0.26), false, 2)
+			var cc := r2.get_center() + Vector2(0, -2)
+			if ab["kind"] == "spell":
+				draw_circle(cc, 15, Color(col, 0.3))
+				draw_circle(cc, 8, col if usable else Color(0.4, 0.4, 0.4))
+			else:
+				draw_colored_polygon(PackedVector2Array([cc + Vector2(0, -14), cc + Vector2(12, 0), cc + Vector2(0, 14), cc + Vector2(-12, 0)]), Color(col, 0.35))
+				draw_line(cc + Vector2(-8, 8), cc + Vector2(8, -8), col if usable else Color(0.4, 0.4, 0.4), 3)
+			var cd: float = Game.player.cd_of(ab["id"])
+			var full: float = ab.get("cd", 1.0)
+			if cd > 0:
+				draw_rect(Rect2(r2.position, Vector2(r2.size.x, r2.size.y * clampf(cd / full, 0, 1))), Color(0, 0, 0, 0.6))
+				_text(r2.get_center() + Vector2(0, 6), "%.1f" % cd, 13, Color.WHITE, true)
+			var cost := 0.0
+			var short := false
+			if ab["kind"] == "spell":
+				cost = Game.player.spell_cost(ab)
+				short = Game.mana < cost
+			elif ab.has("mana"):
+				cost = ab["mana"]
+				short = Game.mana < cost
+			else:
+				cost = ab.get("sta", 0.0)
+				short = Game.stamina < cost
+			if short or not usable:
+				draw_rect(r2, Color(0.15, 0.15, 0.4, 0.4))
+			_text(r2.position + Vector2(r2.size.x - 4 - font.get_string_size(str(int(cost)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, r2.size.y - 3), str(int(cost)), 11, Color(0.6, 0.75, 1.0) if (ab["kind"] == "spell" or ab.has("mana")) else Color(0.6, 0.95, 0.6))
+			var nm: String = ab["name"]
+			if font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x > 60:
+				nm = nm.split(" ")[0]
+			_text(Vector2(r2.get_center().x, r2.end.y + 12), nm, 10, col.lightened(0.3), true)
+		else:
+			draw_rect(r2, Color(0.3, 0.28, 0.26), false, 1)
+		_text(r2.position + Vector2(4, 14), sl[1], 12, K.GOLD)
+	_text(Vector2(ax + 5 * 62 + 6, qy + 20), "K: disciplines", 12, K.DIM)
+	_text(Vector2(ax + 5 * 62 + 6, qy + 38), "F: interact", 12, K.DIM)
+	# ---- infusion
+	var inf: Array = Game.infusion
+	var iy := qy - 30
+	var ix := ax + 8
+	for k in 3:
+		var op := Vector2(ix + k * 22, iy)
+		draw_circle(op, 8, Color(0, 0, 0, 0.6))
+		if k < inf.size():
+			var ec: Color = DB.ELEMENT_COLORS[inf[k]]
+			draw_circle(op, 7, ec)
+			draw_circle(op + Vector2(-2, -2), 2.5, ec.lightened(0.5))
+		else:
+			draw_arc(op, 7, 0, TAU, 14, Color(0.5, 0.45, 0.4, 0.6), 1.5)
+	if inf.size() > 0:
+		var rec: Dictionary = Game.infusion_ready()
+		var it := ""
+		if rec.size() > 0:
+			it = "Next attack: %s" % rec["name"]
+		else:
+			it = "Imbued: %s" % String(inf.back()).capitalize()
+		_text(Vector2(ix + 72, iy + 5), it + "  (%ds)" % ceili(Game.infusion_t), 13, Color(1, 0.92, 0.6) if rec.size() > 0 else K.DIM)
+	if Game.player.momentum > 0:
+		_text(Vector2(bx + 200, by - 10), "Momentum +%d%%" % (Game.player.momentum * 3), 13, Skills.color("melee"))
+	# discipline training bar (shows for a few seconds after a discipline gains XP)
+	if Game.last_trained != "" and Game.last_trained_t > 0:
+		var ls := Game.last_trained
+		var lc := Skills.color(ls)
+		var a := clampf(Game.last_trained_t, 0.0, 1.0)
+		var lv := Game.skill_lv(ls)
+		var tr := Rect2(vs.x / 2 - 300, qy - 34, 260, 9)
+		draw_rect(tr.grow(2), Color(0, 0, 0, 0.6 * a))
+		var kx := 1.0 if lv >= Skills.MAX_LV else float(Game.skill_xp(ls)) / Skills.xp_next(lv)
+		draw_rect(Rect2(tr.position, Vector2(tr.size.x * kx, tr.size.y)), Color(lc, a))
+		var lt := "%s %d" % [Skills.school_name(ls), lv] + ("  (mastered)" if lv >= Skills.MAX_LV else "  %d / %d" % [Game.skill_xp(ls), Skills.xp_next(lv)])
+		_text(Vector2(vs.x / 2 - 170, qy - 38), lt, 12, Color(lc.lightened(0.3), a), true)
 	# ---- prompt
 	var pt: String = Game.player.prompt_text()
 	if pt != "":

@@ -39,6 +39,12 @@ var burn_dps := 0.0
 var poison := 0.0
 var poison_dps := 0.0
 var chill := 0.0
+var soak := 0.0
+var stun := 0.0
+var root := 0.0
+var sunder := 0.0
+var mark := 0.0
+var last_school := ""
 var anim := 0.0
 var lunge := Vector2.ZERO
 var hit_done := false
@@ -102,14 +108,26 @@ func _process(delta: float) -> void:
 	show_hp_t = max(0.0, show_hp_t - delta)
 	atk_cd -= delta
 	hurt_timer -= delta
-	var slow := 0.5 if chill > 0 else 1.0
+	var slow := 0.5 if chill > 0 else (0.7 if soak > 0 else 1.0)
 	chill = max(0.0, chill - delta)
+	soak = maxf(0.0, soak - delta)
+	root = maxf(0.0, root - delta)
+	sunder = maxf(0.0, sunder - delta)
+	mark = maxf(0.0, mark - delta)
 	_tick_dots(delta)
 	if dead:
 		return
 	if kb.length() > 5:
-		position = world.move_circle(position, kb * delta, radius)
+		if root <= 0:
+			position = world.move_circle(position, kb * delta, radius)
 		kb = kb.lerp(Vector2.ZERO, min(1.0, delta * 10.0))
+	if stun > 0:
+		stun -= delta
+		if state in ["windup", "lunge"]:
+			state = "recover"
+			st_t = 0.2
+		queue_redraw()
+		return
 	if pl.dead:
 		state = "idle"
 	if not aggroed and not passive and dist < aggro_r and not pl.dead:
@@ -152,6 +170,8 @@ func _tick_dots(delta: float) -> void:
 func _move(v: Vector2, delta: float) -> void:
 	if v.length() > 0.01:
 		face = v.normalized()
+	if root > 0:
+		return
 	position = world.move_circle(position, v * delta, radius)
 
 func _wander(delta: float) -> void:
@@ -415,12 +435,61 @@ func _pattern_tick(p: String, delta: float, dir: Vector2, dist: float) -> void:
 			_pattern_end(1.0)
 
 # ------------------------------------------------------------------ damage
+func _status_k() -> float:
+	## how long crowd control lasts on this creature.
+	return 0.35 if boss else (0.7 if elite else 1.0)
+
 func take_hit(packet: Dictionary, dir: Vector2) -> void:
 	if dead:
 		return
 	var amt: float = packet.get("amt", 1.0)
 	var phys: String = packet.get("phys", "slash")
 	var elem: String = packet.get("elem", "")
+	var school: String = packet.get("school", "")
+	var crit: bool = packet.get("crit", false)
+	# the element that decides status effects and combos
+	var se: String = elem if elem != "" else (phys if packet.get("pure", false) else "")
+	var is_fire := se == "fire"
+	var is_wind := se in ["wind", "lightning"]
+	var is_earth := se == "earth"
+	# --- status and passive modifiers
+	if mark > 0:
+		amt *= 1.2
+	if soak > 0 and Game.has_perk("undertow"):
+		amt *= 1.15
+	if sunder > 0 and school in ["melee", "ranged"]:
+		amt *= 1.2
+	if school == "earth" and (stun > 0 or root > 0) and Game.has_perk("aftershock"):
+		amt *= 1.5
+	if school == "melee" and hp < max_hp * 0.25 and Game.has_perk("executioner"):
+		amt *= 2.0
+	# --- elemental combos
+	var combo := ""
+	var steam := false
+	var magma := false
+	if not packet.get("combo", false):
+		if is_fire and soak > 0:
+			combo = "Steam"
+			steam = true
+			soak = 0.0
+		elif is_wind and soak > 0:
+			combo = "Conduct"
+			amt *= 1.3
+			stun = maxf(stun, 0.6 * _status_k())
+		elif is_earth and soak > 0:
+			combo = "Mudlock"
+			root = maxf(root, 1.6 * _status_k())
+		if is_wind and burn > 0:
+			combo = "Firestorm" if combo == "" else combo + " + Firestorm"
+			for o in world.enemies_near(position, 110):
+				if o != self:
+					o.burn = maxf(o.burn, 3.0)
+					o.burn_dps = maxf(o.burn_dps, burn_dps)
+					world.fx_beam(PackedVector2Array([position, o.position]), DB.ELEMENT_COLORS["fire"])
+		if is_fire and sunder > 0:
+			combo = "Magma" if combo == "" else combo + " + Magma"
+			amt *= 1.3
+			magma = true
 	var total := 0.0
 	var tag := ""
 	var parts: Array = [[phys, 1.0]] if elem == "" else [[phys, 0.5], [elem, 0.5]]
@@ -428,10 +497,11 @@ func take_hit(packet: Dictionary, dir: Vector2) -> void:
 		parts = [[phys, 1.0]]
 	var best_mult := 1.0
 	for pt in parts:
+		var key: String = DB.ELEMENT_ALIAS.get(pt[0], pt[0])
 		var m := 1.0
-		if pt[0] in weak:
+		if key in weak:
 			m = 1.5
-		elif pt[0] in resist:
+		elif key in resist:
 			m = 0.5
 		total += amt * pt[1] * m
 		if m > best_mult:
@@ -442,7 +512,6 @@ func take_hit(packet: Dictionary, dir: Vector2) -> void:
 		tag = " WEAK"
 	elif best_mult < 1.0:
 		tag = " resist"
-	var crit: bool = packet.get("crit", false)
 	hp -= total
 	flash = 0.12
 	show_hp_t = 4.0
@@ -457,18 +526,25 @@ func take_hit(packet: Dictionary, dir: Vector2) -> void:
 	var c := Color(1, 1, 1)
 	if crit:
 		c = Color(1, 0.85, 0.2)
-	if elem != "":
-		c = DB.ELEMENT_COLORS.get(elem, c)
+	if se != "":
+		c = DB.ELEMENT_COLORS.get(se, c)
 	world.fx_text(position + Vector2(randf_range(-8, 8), -radius - 10), str(int(total)) + ("!" if crit else "") + tag, c, 18 if crit else 15)
-	world.fx_burst(position, DB.ELEMENT_COLORS.get(elem if elem != "" else phys, Color.WHITE), 5, 120, 0.3)
-	world.fx_anim(position + Vector2(randf_range(-6, 6), -radius * 0.4), "vfx/hit", DB.ELEMENT_COLORS.get(elem if elem != "" else phys, Color.WHITE), clampf(radius / 14.0, 0.8, 2.0))
-	# status effects
-	match elem:
+	if combo != "":
+		world.fx_text(position + Vector2(0, -radius - 30), combo.to_upper() + "!", Color(1, 0.95, 0.6), 14)
+	world.fx_burst(position, DB.ELEMENT_COLORS.get(se if se != "" else phys, Color.WHITE), 5, 120, 0.3)
+	world.fx_anim(position + Vector2(randf_range(-6, 6), -radius * 0.4), "vfx/hit", DB.ELEMENT_COLORS.get(se if se != "" else phys, Color.WHITE), clampf(radius / 14.0, 0.8, 2.0))
+	# --- status effects
+	match se:
 		"fire":
-			burn = 3.0
-			burn_dps = max(burn_dps * 0.5, total * 0.12)
+			var kind := Game.has_perk("kindling")
+			burn = 4.5 if kind else 3.0
+			burn_dps = max(burn_dps * 0.5, total * 0.12 * (1.25 if kind else 1.0) * (1.5 if magma else 1.0))
 		"frost":
 			chill = 2.0
+		"water":
+			soak = 4.0
+		"earth":
+			sunder = 4.0
 		"poison":
 			poison = 4.0
 			poison_dps = max(poison_dps * 0.5, total * 0.1)
@@ -486,6 +562,38 @@ func take_hit(packet: Dictionary, dir: Vector2) -> void:
 					p2["chained"] = true
 					world.fx_beam(PackedVector2Array([position, best.position]), DB.ELEMENT_COLORS["lightning"])
 					best.take_hit(p2, Vector2.ZERO)
+	if packet.has("soak"):
+		soak = maxf(soak, float(packet["soak"]))
+	if packet.has("chill"):
+		chill = maxf(chill, float(packet["chill"]))
+	if packet.get("ignite", false) and se != "fire":
+		burn = maxf(burn, 3.0)
+		burn_dps = maxf(burn_dps, total * 0.15)
+	if packet.has("sunder"):
+		sunder = maxf(sunder, float(packet["sunder"]))
+	if packet.has("root"):
+		root = maxf(root, float(packet["root"]) * _status_k())
+	if packet.has("stun"):
+		if stun <= 0:
+			world.fx_text(position + Vector2(0, -radius - 22), "Stunned", Color(1, 0.9, 0.4), 12)
+		stun = maxf(stun, float(packet["stun"]) * _status_k())
+	if packet.get("interrupt", false) and state == "windup" and not boss:
+		state = "recover"
+		st_t = 0.5
+		atk_cd = maxf(atk_cd, 0.6)
+		world.fx_text(position + Vector2(0, -radius - 22), "Interrupted", Color(0.7, 1, 0.85), 12)
+	if crit and school == "ranged" and Game.has_perk("huntersmark"):
+		mark = 5.0
+	# --- use-based training
+	if school != "":
+		last_school = school
+		Game.train(school, (1.5 + 0.3 * level) * float(packet.get("xpk", 1.0)) * (0.3 if passive else 1.0))
+	if steam:
+		world.fx_burst(position, Color(0.9, 0.95, 1.0), 16, 160, 0.5)
+		world.fx_ring(position, 85, Color(0.9, 0.95, 1.0), 0.35)
+		for o in world.enemies_near(position, 85):
+			if o != self:
+				o.take_hit({"amt": total * 0.6, "phys": "fire", "pure": true, "combo": true, "kb": 80}, (o.position - position).normalized())
 	if hp <= 0:
 		_die()
 
@@ -505,6 +613,7 @@ func _die() -> void:
 		return
 	dead = true
 	world.enemies.erase(self)
+	_on_death_perks()
 	Game.event("kill", cfg["name"])
 	Game.seen_creatures[cfg["name"]] = {"weak": weak, "resist": resist, "vault": cfg.get("vault", "")}
 	Game.gain_xp(int(cfg["xp"]))
@@ -513,6 +622,23 @@ func _die() -> void:
 	world.on_enemy_killed(self)
 	if boss and Game.main:
 		Game.main.clear_boss(self)
+
+func _on_death_perks() -> void:
+	var st: Dictionary = Game.st
+	if last_school != "":
+		Game.train(last_school, float(cfg.get("xp", 10)) * (0.15 if passive else 0.5))
+	if last_school == "melee" and Game.has_perk("bloodthirst"):
+		Game.hp = minf(st["max_hp"], Game.hp + st["max_hp"] * 0.04)
+	if soak > 0 and Game.has_perk("wellspring"):
+		Game.hp = minf(st["max_hp"], Game.hp + st["max_hp"] * 0.05)
+		Game.mana = minf(st["max_mana"], Game.mana + st["max_mana"] * 0.05)
+		world.fx_burst(position, DB.ELEMENT_COLORS["water"], 8, 90, 0.4)
+	if burn > 0 and Game.has_perk("wildfire"):
+		var pk := {"amt": maxf(burn_dps * 5.0, 6.0), "phys": "fire", "pure": true, "combo": true, "kb": 140}
+		world.fx_ring(position, 90, DB.ELEMENT_COLORS["fire"], 0.35)
+		world.fx_anim(position, "vfx/explosion", DB.ELEMENT_COLORS["fire"], 1.4)
+		for o in world.enemies_near(position, 90):
+			o.take_hit(pk, (o.position - position).normalized())
 
 func _drop_loot() -> void:
 	var luck: float = Game.st.get("luck", 0.0)
@@ -557,6 +683,8 @@ func _draw() -> void:
 		c = c.lerp(Color(1, 0.5, 0.2), 0.35)
 	elif chill > 0:
 		c = c.lerp(Color(0.6, 0.85, 1), 0.45)
+	elif soak > 0:
+		c = c.lerp(Color(0.35, 0.6, 1), 0.35)
 	elif poison > 0:
 		c = c.lerp(Color(0.5, 1, 0.3), 0.35)
 	var fx := 1.0 if face.x >= 0 else -1.0
@@ -579,6 +707,7 @@ func _draw() -> void:
 		draw_circle(Vector2.ZERO, r + 3, Color(1, 0.8, 0.2, 0.3) if not boss else Color(1, 0.25, 0.2, 0.25))
 	var frame := Sprites.anim_frame(sprite_key, anim)
 	Sprites.draw(self, sprite_key, Vector2.ZERO, frame, Vector2(fx, 1.0) * (r / 16.0), c)
+	_draw_status(r)
 	if boss:
 		Sprites.draw(self, "enemies/boss_crown", Vector2(0, -r * 1.25), 0, Vector2.ONE * clampf(r / 22.0, 0.8, 1.8))
 	# health bar and name
@@ -595,3 +724,29 @@ func _draw() -> void:
 		var ly := -r * 1.7 - 10
 		draw_string_outline(f, Vector2(-tw / 2, ly), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.8))
 		draw_string(f, Vector2(-tw / 2, ly), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.85, 0.4) if (elite or boss) else Color(0.95, 0.95, 0.95))
+
+func _draw_status(r: float) -> void:
+	if root > 0:
+		var rc := Color(0.6, 0.45, 0.25, 0.9)
+		for i in 5:
+			var a := TAU * i / 5.0 + 0.3
+			var b := Vector2(cos(a) * r * 0.9, r * 0.75 + sin(a) * r * 0.3)
+			draw_line(b, b + Vector2(0, -r * 0.6), rc, 3.0)
+	if soak > 0:
+		for i in 3:
+			var a := anim * 2.5 + TAU * i / 3.0
+			draw_circle(Vector2(cos(a) * r * 0.9, -r * 0.2 + sin(a) * r * 0.4), 2.2, Color(0.35, 0.65, 1.0, 0.85))
+	if sunder > 0:
+		var sc := Color(0.85, 0.62, 0.35)
+		draw_line(Vector2(-r * 0.5, -r * 0.4), Vector2(0, r * 0.1), sc, 2.0)
+		draw_line(Vector2(0, r * 0.1), Vector2(r * 0.35, -r * 0.3), sc, 2.0)
+	if mark > 0:
+		var mc := Color(1, 0.3, 0.25, 0.8)
+		draw_arc(Vector2.ZERO, r + 6, 0, TAU, 24, mc, 1.5)
+		for i in 4:
+			var d := Vector2.RIGHT.rotated(TAU * i / 4.0)
+			draw_line(d * (r + 2), d * (r + 11), mc, 1.5)
+	if stun > 0:
+		for i in 3:
+			var a := anim * 5.0 + TAU * i / 3.0
+			draw_circle(Vector2(cos(a) * r * 0.6, -r * 1.25 + sin(a) * 3.0), 2.5, Color(1, 0.92, 0.4))

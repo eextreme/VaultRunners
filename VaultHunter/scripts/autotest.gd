@@ -1,6 +1,7 @@
 extends Node
 ## Headless smoke test: godot --headless --path . -- --autotest
 
+const Skills = preload("res://scripts/core/skills.gd")
 var main
 
 func _ready() -> void:
@@ -73,17 +74,133 @@ func run() -> void:
 	iw._select("item", "trail_ration")
 	await frames(2)
 	main.open_win.close()
-	# combat in the overworld
+	# disciplines: use-based XP and unlocks
+	say("start spells: %s" % ", ".join(p.unlocked_spells().map(func(x): return x["id"])))
+	Game.train("fire", 600)
+	say("fire after 600 xp: lv %d xp %d, kindling %s" % [Game.skill_lv("fire"), Game.skill_xp("fire"), Game.has_perk("kindling")])
+	main.open_window("skills")
+	var skw = main.windows["skills"]
+	for sc in ["fire", "earth", "water", "wind", "melee", "ranged", "combos"]:
+		skw._pick(sc)
+		await frames(1)
+	main.open_win.close()
+	# combat in the overworld, every spell and art with every discipline mastered
 	Game.level = 40
+	for sk in Game.skills:
+		Game.skills[sk] = {"lv": 30, "xp": 0}
 	Game.recalc()
-	for i in 8:
-		p._attack()
-		p._special()
+	var tgt = Game.world.spawn_enemy(load("res://scripts/core/spawns.gd").vault_creature(DB.vault_by_id["rootcellar_warrens"], 0, 1), p.position + Vector2(60, 0))
+	tgt.max_hp = 1e9
+	tgt.hp = 1e9
+	for s in p.unlocked_spells():
 		Game.mana = 999
-		Game.spell_index = i
-		p.spell_cds = {}
-		p._cast()
+		p.cds = {}
+		p._cast_spell(s)
 		await frames(3)
+	say("cast %d spells, infusion now %s" % [p.unlocked_spells().size(), Game.infusion])
+	# bindings: swap and use every slot
+	Game.bind("q", "meteor")
+	Game.bind("t", "firebolt")
+	say("binds after swaps: %s" % Game.binds)
+	for sl in Skills.SLOTS:
+		Game.mana = 999
+		Game.stamina = 999
+		p.cds = {}
+		p.use_slot(sl[0])
+		await frames(3)
+	Game.binds = Skills.DEFAULT_BINDS.duplicate()
+	# infusion: two casts then a swing releases the pair
+	Game.infusion = []
+	tgt.position = p.position + p.aim * 50
+	for sid in ["firebolt", "waterjet"]:
+		p.cds = {}
+		Game.mana = 999
+		p._cast_spell(Skills.spell(sid))
+	say("charged %s -> ready %s" % [Game.infusion, Game.infusion_ready().get("name", "-")])
+	p.atk_cd = 0
+	p._attack()
+	await frames(20)
+	say("after swing: infusion %s, found %s" % [Game.infusion, Game.infusions_found.keys()])
+	# every pair and triple releases, melee and ranged
+	var Inf = load("res://scripts/core/infusion.gd")
+	var Infx = load("res://scripts/entities/infusions.gd")
+	var n_ok := 0
+	for st_set in Inf.all_sets():
+		Game.infusion = st_set.duplicate()
+		var rr: Dictionary = Game.take_infusion()
+		if rr.size() > 0:
+			n_ok += 1
+			Infx.release(p, rr, p.position + p.aim * 60, p.aim)
+			await frames(4)
+	say("released %d / %d infusion sets" % [n_ok, Inf.all_sets().size()])
+	await frames(150)
+	var bow := ""
+	var staff := ""
+	for id in DB.items:
+		if DB.items[id].get("weapon_type", "") == "shortbow" and bow == "":
+			bow = id
+		if DB.items[id].get("weapon_type", "") == "staff" and staff == "":
+			staff = id
+	var sword_uid: int = Game.equipped["weapon"]
+	for wid in ["", bow, staff]:
+		if wid != "":
+			var gi := Game.add_gear(wid, 1, false, false)
+			Game.equipped["weapon"] = gi["uid"]
+		else:
+			Game.equipped["weapon"] = sword_uid
+		Game.recalc()
+		var names: Array = []
+		for aid in ["weaponskill", "whirlwind", "dashstrike", "sunder", "volley", "rain", "pierceshot"]:
+			Game.binds["rmb"] = aid
+			var ar: Dictionary = p.slot_ability("rmb")
+			Game.stamina = 999
+			Game.mana = 999
+			p.cds = {}
+			var before_sta: float = Game.stamina + Game.mana
+			p.use_slot("rmb")
+			if Game.stamina + Game.mana < before_sta:
+				names.append(ar.get("name", "?"))
+			await frames(4)
+		# a ranged infusion: the shot releases where it lands
+		Game.infusion = ["earth", "earth", "earth"]
+		p.atk_cd = 0
+		p._attack()
+		for j in 3:
+			p.atk_cd = 0
+			p._attack()
+			await frames(2)
+		await frames(15)
+		say("arts usable with %s: %s" % [wid if wid != "" else "sword", ", ".join(names)])
+	Game.binds = Skills.DEFAULT_BINDS.duplicate()
+	Game.equipped["weapon"] = sword_uid
+	Game.recalc()
+	# combos and statuses
+	tgt.position = p.position + Vector2(60, 0)
+	var wpk := {"amt": 5.0, "phys": "water", "elem": "", "pure": true, "school": "water"}
+	tgt.take_hit(wpk, Vector2.ZERO)
+	var soaked: bool = tgt.soak > 0
+	tgt.take_hit({"amt": 5.0, "phys": "fire", "elem": "", "pure": true, "school": "fire"}, Vector2.ZERO)
+	say("combo steam: soaked %s -> soak %.1f burn %.1f" % [soaked, tgt.soak, tgt.burn])
+	tgt.take_hit(wpk, Vector2.ZERO)
+	tgt.take_hit({"amt": 5.0, "phys": "wind", "elem": "", "pure": true, "school": "wind"}, Vector2.ZERO)
+	say("combo conduct+firestorm: stun %.2f" % tgt.stun)
+	tgt.take_hit(wpk, Vector2.ZERO)
+	tgt.take_hit({"amt": 5.0, "phys": "earth", "elem": "", "pure": true, "school": "earth"}, Vector2.ZERO)
+	say("combo mudlock: root %.2f sunder %.1f" % [tgt.root, tgt.sunder])
+	tgt.hp = 1
+	tgt.take_hit({"amt": 50.0, "phys": "slash", "elem": "", "school": "melee"}, Vector2.ZERO)
+	say("training target dead %s" % tgt.dead)
+	# defensive passives
+	Game.hp = 5
+	p.invuln = 0
+	p.dodge_t = 0
+	p.take_hit(99999, 1)
+	say("phoenix heart: dead %s hp %d" % [p.dead, Game.hp])
+	p.invuln = 0
+	p.take_hit(Game.st["max_hp"] * 0.3, 1)
+	say("stoneskin buff %s dr %.2f" % [Game.buffs.has("stoneskin"), Game.st["dr"]])
+	Game.hp = Game.st["max_hp"]
+	await frames(30)
 	say("combat ok")
 	# vault
 	var v = DB.vault_by_id["rootcellar_warrens"]
@@ -149,7 +266,7 @@ func run() -> void:
 	# save/load
 	Game.save_game()
 	var d = Game.load_game()
-	say("save/load ok: level %d crowns %d" % [Game.level, Game.crowns])
+	say("save/load ok: level %d crowns %d fire lv %d binds %s found %d" % [Game.level, Game.crowns, Game.skill_lv("fire"), Game.binds["q"], Game.infusions_found.size()])
 	main.start_game(true)
 	await frames(20)
 	# death

@@ -14,6 +14,7 @@ const MarketWin = preload("res://scripts/ui/market_window.gd")
 const TemperWin = preload("res://scripts/ui/temper_window.gd")
 const GateWin = preload("res://scripts/ui/gate_window.gd")
 const Misc = preload("res://scripts/ui/misc_windows.gd")
+const SkillsWin = preload("res://scripts/ui/skills_window.gd")
 
 var world_root: Node2D
 var overworld = null
@@ -77,6 +78,7 @@ func _make_windows() -> void:
 		["temper", TemperWin.new(), "Tempering Hall", Vector2(1040, 660)],
 		["gate", GateWin.new(), "The Gate Circle", Vector2(1180, 740)],
 		["journal", null, "", Vector2.ZERO],
+		["skills", SkillsWin.new(), "Disciplines", Vector2(1040, 720)],
 		["lodge", Misc.LodgeWin.new(), "Vault Hunters' Lodge", Vector2(1000, 560)],
 		["house", Misc.HouseWin.new(), "Hearthstone Lane", Vector2(640, 440)],
 		["map", Misc.MapWin.new(), "Map", Vector2(760, 800)],
@@ -185,7 +187,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if player and player.dead:
 		return
-	for pair in [["inventory", "inventory", null], ["craft", "craft", "craft"], ["map", "map", null], ["journal", "journal", "journal"]]:
+	for pair in [["inventory", "inventory", null], ["craft", "craft", "craft"], ["map", "map", null], ["journal", "journal", "journal"], ["skills", "skills", null]]:
 		if event.is_action(pair[0]):
 			if open_win == windows[pair[1]] and (pair[0] != "journal" or windows["gate"].readonly):
 				open_win.close()

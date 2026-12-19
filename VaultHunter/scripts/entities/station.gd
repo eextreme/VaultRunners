@@ -54,7 +54,7 @@ func get_prompt() -> String:
 	var p: String = DEFS.get(type, {}).get("prompt", "Use")
 	if type == "garden":
 		p = "Harvest the garden" if Game.garden_ready_day <= Game.day else "The garden is still growing"
-	return "[E] " + p
+	return "[F] " + p
 
 func interact(player) -> void:
 	if Game.main:

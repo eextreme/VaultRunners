@@ -2,10 +2,22 @@ extends "res://scripts/ui/win.gd"
 ## The Gate Circle (open a Vault) and the Vault Hunter's Journal (read-only, with bestiary and help).
 
 const HELP = """[Controls]
-WASD move · Mouse aim · Left click attack · Right click weapon skill
-Space dodge roll · Shift sprint · Q cast spell · Tab / mouse wheel change spell
-E interact, gather, fish (face water) · 1-4 quick items
-I character & pack · C crafting · J journal · M map · Esc menu · F5 save
+WASD move · Mouse aim · Left click attack
+Ability slots: Right click, Q, E, R, T (bind any spell or weapon art to any slot in Disciplines, K)
+Space dodge roll · Shift sprint · F interact, gather, fish (face water) · 1-4 quick items
+I character & pack · K disciplines · C crafting · J journal · M map · Esc menu · F5 save
+
+[Disciplines]
+Six skills grow by being used: Fire, Earth, Water, Wind, Melee and Ranged (press K).
+Every level adds a little damage and a school bonus. Milestone levels (5, 10, 15, 20, 25) unlock spells, weapon arts and passives.
+You start with one spell from each element: Firebolt, Stone Shard, Water Jet and Gust, bound to Q, E, R and T.
+
+[Infusion]
+Each Fire, Earth, Water or Wind spell you cast charges your weapon with its element (up to 3; they fade after 12 seconds).
+With 2 or 3 charged, your next melee swing or ranged shot releases the matching ability where it strikes (Fire + Water = Scald, Earth x3 = Tectonic Break...).
+Attack after two casts for a quick pair, or cast three in a row for a stronger triple. One element on its own imbues your weapon hits.
+Every set is listed under Infusions in the Disciplines window (K).
+Elements combine: Water Soaks, then Fire makes Steam, Wind Conducts (stun), Earth Mudlocks (root). Wind spreads burns. Fire on Sundered foes is Magma.
 
 [The loop]
 1. Gather or buy 2 Fieldstone, 1 Copper Ore, 1 Resin; craft a Blank Keystone.

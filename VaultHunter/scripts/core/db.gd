@@ -25,7 +25,10 @@ const ELEMENT_COLORS = {
 	"fire": Color(1.0, 0.45, 0.15), "frost": Color(0.55, 0.85, 1.0), "lightning": Color(1.0, 0.95, 0.35),
 	"holy": Color(1.0, 0.92, 0.6), "void": Color(0.65, 0.3, 1.0), "shadow": Color(0.45, 0.4, 0.6),
 	"arcane": Color(0.85, 0.45, 1.0), "poison": Color(0.5, 0.9, 0.3),
+	"earth": Color(0.78, 0.6, 0.36), "water": Color(0.3, 0.62, 1.0), "wind": Color(0.7, 1.0, 0.85),
 }
+# discipline elements map onto the creature data's weaknesses and resistances.
+const ELEMENT_ALIAS = {"earth": "blunt", "water": "frost", "wind": "lightning"}
 const GEAR_CATS = ["weapon", "armour", "shield", "accessory", "tool"]
 const EQUIP_SLOTS = ["weapon", "offhand", "head", "body", "hands", "legs", "feet", "neck", "ring", "trinket"]
 const SLOT_W = {"head": 0.15, "body": 0.30, "legs": 0.20, "hands": 0.10, "feet": 0.10, "offhand": 0.25}

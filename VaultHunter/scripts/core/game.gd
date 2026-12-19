@@ -6,6 +6,10 @@ signal stats_changed
 signal message(text: String, color: Color)
 signal quest_changed
 signal level_up(lv: int)
+signal skills_changed
+
+const Skills = preload("res://scripts/core/skills.gd")
+const Infusion = preload("res://scripts/core/infusion.gd")
 
 var save_path := "user://vault_hunter_save.json"
 const QUEST_STEPS = [
@@ -51,7 +55,13 @@ var quest_stage := 0
 var contracts: Array = []
 var kills: Dictionary = {}
 var exalt_fails: Dictionary = {}
-var spell_index := 0
+var binds: Dictionary = Skills.DEFAULT_BINDS.duplicate()
+var infusion: Array = []
+var infusion_t := 0.0
+var infusions_found: Dictionary = {}
+var skills: Dictionary = {}
+var last_trained := ""
+var last_trained_t := 0.0
 var buffs: Dictionary = {}
 var day := 1
 var time_of_day := 0.3
@@ -71,8 +81,10 @@ func _ready() -> void:
 func _setup_input() -> void:
 	var keys := {
 		"up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
-		"dodge": [KEY_SPACE], "sprint": [KEY_SHIFT], "interact": [KEY_E], "cast": [KEY_Q], "cycle_spell": [KEY_TAB],
+		"dodge": [KEY_SPACE], "sprint": [KEY_SHIFT], "interact": [KEY_F],
+		"ab_q": [KEY_Q], "ab_e": [KEY_E], "ab_r": [KEY_R], "ab_t": [KEY_T],
 		"inventory": [KEY_I], "craft": [KEY_C], "map": [KEY_M], "journal": [KEY_J], "pause": [KEY_ESCAPE],
+		"skills": [KEY_K],
 		"quick1": [KEY_1], "quick2": [KEY_2], "quick3": [KEY_3], "quick4": [KEY_4], "quicksave": [KEY_F5], "fullmap": [],
 	}
 	for a in keys:
@@ -82,7 +94,7 @@ func _setup_input() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = k
 			InputMap.action_add_event(a, ev)
-	for pair in [["attack", MOUSE_BUTTON_LEFT], ["special", MOUSE_BUTTON_RIGHT]]:
+	for pair in [["attack", MOUSE_BUTTON_LEFT], ["ab_rmb", MOUSE_BUTTON_RIGHT]]:
 		if not InputMap.has_action(pair[0]):
 			InputMap.add_action(pair[0])
 		var mb := InputEventMouseButton.new()
@@ -116,6 +128,10 @@ func new_game() -> void:
 	play_time = 0.0
 	seen_creatures = {}
 	fox_bound = false
+	reset_skills()
+	binds = Skills.DEFAULT_BINDS.duplicate()
+	infusion = []
+	infusions_found = {}
 	var sword := add_gear("iron_longsword", -1, false, false)
 	equipped["weapon"] = sword["uid"]
 	add("minor_healing_draught", 3, false)
@@ -258,7 +274,7 @@ func recalc() -> void:
 				sum[k] += s[k]
 		if DB.item(g["id"]).get("armour_type", "") == "cloth":
 			cloth += 1
-	var bsum := {"dmg": 0.0, "aspd": 0.0, "speed": 0.0, "armor": 0.0, "regen": 0.0, "dodge": 0.0}
+	var bsum := {"dmg": 0.0, "aspd": 0.0, "speed": 0.0, "armor": 0.0, "regen": 0.0, "dodge": 0.0, "dr": 0.0}
 	var buff_elem := ""
 	for k in buffs:
 		var b: Dictionary = buffs[k]
@@ -269,8 +285,9 @@ func recalc() -> void:
 			buff_elem = b["elem"]
 	var r := rank()
 	var s2 := {}
-	s2["max_hp"] = (100.0 + 10.0 * (level - 1) + 12.0 * attrs["vit"] + sum["hp"]) * (1.0 + sum["hpp"] + 0.03 * r)
-	s2["max_mana"] = 50.0 + 5.0 * (level - 1) + 5.0 * attrs["int"] + sum["mana"]
+	s2["max_hp"] = (100.0 + 10.0 * (level - 1) + 12.0 * attrs["vit"] + sum["hp"]) * (1.0 + sum["hpp"] + 0.03 * r + 0.01 * (skill_lv("earth") - 1))
+	s2["max_mana"] = (50.0 + 5.0 * (level - 1) + 5.0 * attrs["int"] + sum["mana"]) * (1.0 + 0.015 * (skill_lv("water") - 1))
+	s2["mana_regen"] = 1.0 + 0.02 * (skill_lv("water") - 1)
 	s2["max_sta"] = 100.0 + 2.0 * (level - 1)
 	s2["armor"] = sum["armor"] * (1.0 + bsum["armor"])
 	var w := equipped_inst("weapon")
@@ -289,9 +306,11 @@ func recalc() -> void:
 	s2["melee"] = all * (1.0 + 0.04 * attrs["str"])
 	s2["ranged"] = all * (1.0 + 0.04 * attrs["dex"])
 	s2["magic"] = all * (1.0 + 0.04 * attrs["int"] + sum["magic"])
-	s2["crit"] = 5.0 + 0.5 * attrs["luck"] + sum["crit"] + prof.get("crit", 0)
-	s2["aspd"] = 1.0 + 0.01 * attrs["dex"] + bsum["aspd"]
-	s2["speed"] = max(0.6, 1.0 + sum["speed"] + bsum["speed"])
+	var is_bow: bool = prof["kind"] == "proj" and not prof.get("magic", false)
+	s2["crit"] = 5.0 + 0.5 * attrs["luck"] + sum["crit"] + prof.get("crit", 0) + (0.3 * (skill_lv("ranged") - 1) if is_bow else 0.0)
+	s2["aspd"] = 1.0 + 0.01 * attrs["dex"] + bsum["aspd"] + (0.005 * (skill_lv("melee") - 1) if prof["kind"] == "melee" else 0.0)
+	s2["speed"] = max(0.6, 1.0 + sum["speed"] + bsum["speed"] + 0.005 * (skill_lv("wind") - 1))
+	s2["dr"] = minf(0.75, bsum["dr"] + (0.1 if has_perk("bedrock") else 0.0))
 	s2["luck"] = attrs["luck"] + sum["luck"]
 	s2["regen"] = 0.002 + sum["regen"] + bsum["regen"]
 	s2["block"] = sum["block"]
@@ -326,6 +345,104 @@ func gain_xp(n: int) -> void:
 		level_up.emit(level)
 	stats_changed.emit()
 
+# ------------------------------------------------------------------ disciplines (use-based skills)
+func reset_skills() -> void:
+	skills = {}
+	for s in Skills.ORDER:
+		skills[s] = {"lv": 1, "xp": 0}
+
+func skill_lv(s: String) -> int:
+	return int(skills.get(s, {}).get("lv", 1))
+
+func skill_xp(s: String) -> int:
+	return int(skills.get(s, {}).get("xp", 0))
+
+func has_perk(id: String) -> bool:
+	var p := Skills.perk(id)
+	return p.size() > 0 and skill_lv(p["school"]) >= p["lvl"]
+
+func knows(entry: Dictionary) -> bool:
+	## a spell, art or perk from Skills: is it unlocked?
+	if entry.get("school", "") == "":
+		return level >= int(entry.get("lvl", 1))
+	return skill_lv(entry["school"]) >= int(entry.get("lvl", 1))
+
+func bind(slot: String, id: String) -> void:
+	## put an ability in a slot; if it was already in another slot, the two swap.
+	if not binds.has(slot):
+		return
+	for k in binds:
+		if k != slot and binds[k] == id:
+			binds[k] = binds[slot]
+	binds[slot] = id
+	stats_changed.emit()
+
+func infuse(elem: String) -> void:
+	## an elemental spell charges the weapon (up to 3; the oldest drops).
+	if not elem in Skills.ELEMENTS:
+		return
+	infusion.append(elem)
+	while infusion.size() > Infusion.MAX:
+		infusion.pop_front()
+	infusion_t = Infusion.LIFE
+	stats_changed.emit()
+
+func infusion_ready() -> Dictionary:
+	return Infusion.resolve(infusion)
+
+func take_infusion() -> Dictionary:
+	## consume the charged elements for a release. Returns the recipe, or {}.
+	var r := Infusion.resolve(infusion)
+	if r.is_empty():
+		return {}
+	var em := 0.0
+	for e in infusion:
+		em += school_mult(e)
+		train(e, 4.0)
+	r["emult"] = em / infusion.size()
+	r["elems"] = infusion.duplicate()
+	infusion = []
+	infusion_t = 0.0
+	if not infusions_found.has(r["key"]):
+		infusions_found[r["key"]] = true
+		msg("[✦ NEW INFUSION: %s (%s)]" % [r["name"], " + ".join(r["elems"].map(func(x): return String(x).capitalize()))], Color(1, 0.9, 0.55))
+	stats_changed.emit()
+	return r
+
+func school_mult(s: String) -> float:
+	if not skills.has(s):
+		return 1.0
+	return 1.0 + 0.02 * (skill_lv(s) - 1)
+
+func train(s: String, amount: float) -> void:
+	## use-based XP: called whenever a discipline lands a hit, kills or casts.
+	if not skills.has(s) or amount <= 0:
+		return
+	var sk: Dictionary = skills[s]
+	if sk["lv"] >= Skills.MAX_LV:
+		return
+	sk["xp"] += maxi(1, int(round(amount)))
+	last_trained = s
+	last_trained_t = 3.0
+	var leveled := false
+	while sk["lv"] < Skills.MAX_LV and sk["xp"] >= Skills.xp_next(sk["lv"]):
+		sk["xp"] -= Skills.xp_next(sk["lv"])
+		sk["lv"] += 1
+		leveled = true
+		var sc: Dictionary = Skills.SCHOOLS[s]
+		var col: Color = sc["color"]
+		msg("[%s %s %d%s]" % [sc["icon"], sc["name"].to_upper(), sk["lv"], ": MASTERED" if sk["lv"] >= Skills.MAX_LV else ""], col.lightened(0.2))
+		for u in Skills.unlocks_at(s, sk["lv"]):
+			var how: String = {"spell": "new spell, bind it in K", "art": "new weapon art, bind it in K", "passive": "passive"}[u["kind"]]
+			msg("   ✦ Unlocked %s (%s): %s" % [u["name"], how, u["desc"]], col.lightened(0.4))
+		if player and player.has_method("fx_skill_up"):
+			player.fx_skill_up(s, sk["lv"])
+	if sk["lv"] >= Skills.MAX_LV:
+		sk["xp"] = 0
+	if leveled:
+		recalc()
+	skills_changed.emit()
+
 func spend_attr(a: String) -> void:
 	if attr_points <= 0:
 		return
@@ -352,6 +469,16 @@ func _process(delta: float) -> void:
 			changed = true
 	if changed:
 		recalc()
+	for k in buffs:
+		if buffs[k].has("hps") and st.size() > 0:
+			hp = minf(st["max_hp"], hp + float(buffs[k]["hps"]) * delta)
+	last_trained_t = maxf(0.0, last_trained_t - delta)
+	if infusion.size() > 0:
+		infusion_t -= delta
+		if infusion_t <= 0:
+			infusion = []
+			msg("Your infusion fades.", Color(0.7, 0.7, 0.7))
+			stats_changed.emit()
 	hunger = max(0.0, hunger - delta / 9.0)
 
 # ------------------------------------------------------------------ rank
@@ -759,7 +886,7 @@ func save_game() -> void:
 		"equipped": equipped, "next_uid": next_uid, "quick": quick, "cleared": cleared, "guardian_beaten": guardian_beaten,
 		"house": house, "forge_tier": forge_tier, "garden": garden, "garden_ready_day": garden_ready_day,
 		"quest_stage": quest_stage, "contracts": contracts, "kills": kills, "exalt_fails": exalt_fails,
-		"spell_index": spell_index, "day": day, "time_of_day": time_of_day, "play_time": play_time,
+		"binds": binds, "infusions_found": infusions_found, "skills": skills, "day": day, "time_of_day": time_of_day, "play_time": play_time,
 		"seen": seen_creatures, "fox": fox_bound,
 	}
 	if player:
@@ -813,7 +940,16 @@ func load_game() -> Dictionary:
 		c["xp"] = int(c["xp"])
 	kills = d.get("kills", {})
 	exalt_fails = d.get("exalt_fails", {})
-	spell_index = int(d.get("spell_index", 0))
+	binds = Skills.DEFAULT_BINDS.duplicate()
+	for k in d.get("binds", {}):
+		if binds.has(k):
+			binds[k] = String(d["binds"][k])
+	infusions_found = d.get("infusions_found", {})
+	infusion = []
+	reset_skills()
+	for k in d.get("skills", {}):
+		if skills.has(k):
+			skills[k] = {"lv": clampi(int(d["skills"][k].get("lv", 1)), 1, Skills.MAX_LV), "xp": int(d["skills"][k].get("xp", 0))}
 	day = int(d.get("day", 1))
 	time_of_day = float(d.get("time_of_day", 0.3))
 	play_time = float(d.get("play_time", 0.0))

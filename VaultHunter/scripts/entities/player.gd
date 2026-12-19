@@ -1,28 +1,20 @@
 extends Node2D
-## The Vault Hunter. WASD to move, mouse to aim, LMB attack, RMB weapon skill,
-## Space dodge, Shift sprint, Q cast, Tab/wheel cycle spells, E interact, 1-4 quick items.
+## The Vault Hunter. WASD to move, mouse to aim, LMB attack, ability slots on RMB / Q / E / R / T,
+## Space dodge, Shift sprint, F interact, 1-4 quick items.
 
 const AOE = preload("res://scripts/entities/aoe.gd")
 const Decor = preload("res://scripts/entities/decor.gd")
 
-const SPELLS = [
-	{"id": "firebolt", "name": "Firebolt", "elem": "fire", "lvl": 1, "cost": 8.0, "cd": 0.55, "mult": 1.2, "desc": "A fast bolt of flame that sets foes burning."},
-	{"id": "frostnova", "name": "Frost Nova", "elem": "frost", "lvl": 4, "cost": 18.0, "cd": 4.0, "mult": 1.0, "desc": "A ring of frost around you that chills everything nearby."},
-	{"id": "chain", "name": "Chain Lightning", "elem": "lightning", "lvl": 8, "cost": 16.0, "cd": 1.4, "mult": 1.1, "desc": "Lightning that arcs from foe to foe."},
-	{"id": "smite", "name": "Holy Smite", "elem": "holy", "lvl": 14, "cost": 24.0, "cd": 3.0, "mult": 2.4, "desc": "A pillar of light falls at the cursor after a moment."},
-	{"id": "venom", "name": "Venom Spray", "elem": "poison", "lvl": 18, "cost": 20.0, "cd": 2.5, "mult": 0.55, "desc": "A cone of poison darts."},
-	{"id": "voidrift", "name": "Void Rift", "elem": "void", "lvl": 24, "cost": 30.0, "cd": 6.0, "mult": 0.45, "desc": "Tears open a rift that grinds foes for several seconds."},
-	{"id": "shadowstep", "name": "Shadow Step", "elem": "shadow", "lvl": 30, "cost": 22.0, "cd": 5.0, "mult": 1.6, "desc": "Blink to the cursor and burst shadow where you land."},
-	{"id": "arcane", "name": "Arcane Barrage", "elem": "arcane", "lvl": 36, "cost": 26.0, "cd": 2.2, "mult": 0.7, "desc": "Seven homing-ish arcane missiles."},
-]
+const Skills = preload("res://scripts/core/skills.gd")
+const Infusions = preload("res://scripts/entities/infusions.gd")
+const SPELLS = Skills.SPELLS
 
 var world
 var radius := 11.0
 var aim := Vector2.RIGHT
 var move_dir := Vector2.ZERO
 var atk_cd := 0.0
-var special_cd := 0.0
-var spell_cds: Dictionary = {}
+var cds: Dictionary = {}  # cooldowns by ability id
 var potion_cd := 0.0
 var dodge_t := 0.0
 var dodge_dir := Vector2.ZERO
@@ -45,6 +37,14 @@ var cam: Camera2D
 var light: PointLight2D
 var sprinting := false
 var draw_t := 0.0
+var dash_t := 0.0
+var dash_dir := Vector2.ZERO
+var dash_hit: Dictionary = {}
+var momentum := 0
+var momentum_t := 0.0
+var shots := 0
+var phoenix_cd := 0.0
+var stoneskin_cd := 0.0
 
 func _ready() -> void:
 	cam = Camera2D.new()
@@ -75,29 +75,45 @@ func knock(v: Vector2) -> void:
 func unlocked_spells() -> Array:
 	var out: Array = []
 	for s in SPELLS:
-		if Game.level >= s["lvl"]:
+		if Game.knows(s):
 			out.append(s)
 	return out
 
-func current_spell() -> Dictionary:
-	var u := unlocked_spells()
-	if u.is_empty():
-		return {}
-	return u[Game.spell_index % u.size()]
+func art_kind() -> String:
+	## "melee", "ranged", or "magic" for wands and staves.
+	var prof: Dictionary = Game.st.get("prof", {})
+	if prof.get("magic", false):
+		return "magic"
+	return "ranged" if prof.get("kind", "melee") == "proj" else "melee"
+
+func resolve_art(a: Dictionary) -> Dictionary:
+	## Weapon Skill becomes the equipped weapon's own move.
+	if a.get("id", "") != "weaponskill":
+		return a
+	match art_kind():
+		"magic":
+			return {"id": "arcaneburst", "name": "Arcane Burst", "kind": "art", "school": "", "lvl": 1, "mana": 15.0, "cd": 1.4}
+		"ranged":
+			return Skills.ability("volley")
+	return Skills.ability("whirlwind")
+
+func slot_ability(slot: String) -> Dictionary:
+	var a := Skills.ability(Game.binds.get(slot, ""))
+	if a.get("kind", "") == "art":
+		var r := resolve_art(a)
+		r["kind"] = "art"
+		return r
+	return a
+
+func cd_of(id: String) -> float:
+	return maxf(0.0, cds.get(id, 0.0))
+
+func imbue_elem() -> String:
+	## the most recently charged element tints weapon hits.
+	return Game.infusion.back() if Game.infusion.size() > 0 else ""
 
 func spell_cost(s: Dictionary) -> float:
 	return s["cost"] * (1.0 + 0.03 * (Game.level - 1))
-
-func _unhandled_input(event: InputEvent) -> void:
-	if dead or get_tree().paused:
-		return
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			Game.spell_index = max(0, Game.spell_index - 1)
-			Game.stats_changed.emit()
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			Game.spell_index += 1
-			Game.stats_changed.emit()
 
 func _process(delta: float) -> void:
 	draw_t += delta
@@ -106,13 +122,17 @@ func _process(delta: float) -> void:
 		return
 	var st: Dictionary = Game.st
 	atk_cd -= delta
-	special_cd -= delta
 	potion_cd -= delta
 	invuln -= delta
 	flash = max(0.0, flash - delta)
 	combat_t -= delta
-	for k in spell_cds.keys():
-		spell_cds[k] -= delta
+	phoenix_cd -= delta
+	stoneskin_cd -= delta
+	momentum_t -= delta
+	if momentum_t <= 0:
+		momentum = 0
+	for k in cds.keys():
+		cds[k] -= delta
 	aim = (get_global_mouse_position() - global_position)
 	if aim.length() < 1:
 		aim = Vector2.RIGHT
@@ -130,7 +150,9 @@ func _process(delta: float) -> void:
 		if move_dir.length() > 0.1:
 			_cancel_channel("Interrupted.")
 		speed = 0
-	if dodge_t > 0:
+	if dash_t > 0:
+		_dash_tick(delta)
+	elif dodge_t > 0:
 		dodge_t -= delta
 		position = world.move_circle(position, dodge_dir * 520.0 * delta, radius)
 		world.fx_burst(position, Color(1, 1, 1, 0.4), 1, 10, 0.25)
@@ -141,22 +163,19 @@ func _process(delta: float) -> void:
 		kbv = kbv.lerp(Vector2.ZERO, min(1.0, delta * 9.0))
 	if move_dir.length() > 0.1:
 		walk += delta * (14.0 if sprinting else 10.0)
-	if Input.is_action_just_pressed("dodge") and dodge_t <= 0 and Game.stamina >= 22:
-		Game.stamina -= 22
-		dodge_t = 0.2
-		invuln = 0.3
-		dodge_dir = move_dir if move_dir.length() > 0.1 else aim
-		_cancel_channel("")
+	var dodge_cost := 11.0 if Game.has_perk("zephyr") else 22.0
+	if Input.is_action_just_pressed("dodge") and dodge_t <= 0 and dash_t <= 0 and Game.stamina >= dodge_cost:
+		_dodge(dodge_cost)
 	var ui_free: bool = Game.main == null or not Game.main.mouse_over_ui()
-	if Input.is_action_pressed("attack") and atk_cd <= 0 and dodge_t <= 0 and ui_free and channel.is_empty():
+	if Input.is_action_pressed("attack") and atk_cd <= 0 and dodge_t <= 0 and dash_t <= 0 and ui_free and channel.is_empty():
 		_attack()
-	if Input.is_action_pressed("special") and special_cd <= 0 and dodge_t <= 0 and ui_free:
-		_special()
-	if Input.is_action_just_pressed("cast"):
-		_cast()
-	if Input.is_action_just_pressed("cycle_spell"):
-		Game.spell_index += 1
-		Game.stats_changed.emit()
+	if dodge_t <= 0 and dash_t <= 0:
+		for sl in Skills.SLOTS:
+			var act: String = "ab_" + sl[0]
+			if sl[0] == "rmb" and not ui_free:
+				continue
+			if Input.is_action_pressed(act):
+				use_slot(sl[0], Input.is_action_just_pressed(act))
 	for i in 4:
 		if Input.is_action_just_pressed("quick%d" % (i + 1)):
 			_quick(i)
@@ -171,7 +190,7 @@ func _process(delta: float) -> void:
 		Game.hp = max(1.0, Game.hp - st["max_hp"] * 0.004 * delta)
 	else:
 		Game.hp = min(st["max_hp"], Game.hp + st["max_hp"] * regen * delta * (4.0 if combat_t <= 0 else 1.0))
-	Game.mana = min(st["max_mana"], Game.mana + (1.5 + 0.015 * st["max_mana"]) * delta)
+	Game.mana = min(st["max_mana"], Game.mana + (1.5 + 0.015 * st["max_mana"]) * st.get("mana_regen", 1.0) * delta)
 	if not sprinting:
 		Game.stamina = min(st["max_sta"], Game.stamina + 26.0 * delta * (0.5 if Game.hunger < 25 else 1.0))
 	# --- stations nearby
@@ -207,13 +226,31 @@ func _packet(mult: float, magic: bool = false, phys_override: String = "", elem_
 	var amt := base * mult * m * randf_range(0.92, 1.08) * (1.75 if crit else 1.0)
 	var phys: String = phys_override if phys_override != "" else prof["phys"]
 	var elem: String = elem_override if elem_override != "" else st["elem"]
-	return {"amt": amt, "phys": phys, "elem": elem, "crit": crit, "kb": prof.get("kb", 100)}
+	var school := ""
+	var imb := imbue_elem()
+	if imb != "" and elem_override == "":
+		elem = imb
+	if magic or prof.get("magic", false):
+		school = imb
+	elif prof["kind"] == "proj":
+		school = "ranged"
+	else:
+		school = "melee"
+		amt *= 1.0 + 0.03 * momentum
+	amt *= Game.school_mult(school)
+	return {"amt": amt, "phys": phys, "elem": elem, "crit": crit, "kb": prof.get("kb", 100), "school": school}
 
 func _spell_packet(s: Dictionary) -> Dictionary:
 	var st: Dictionary = Game.st
 	var crit: bool = randf() * 100.0 < st["crit"]
-	var amt: float = st["spell_power"] * s["mult"] * st["magic"] * randf_range(0.92, 1.08) * (1.75 if crit else 1.0)
-	return {"amt": amt, "phys": s["elem"], "elem": "", "crit": crit, "kb": 80, "pure": true}
+	var school: String = s.get("school", "")
+	var amt: float = st["spell_power"] * s["mult"] * st["magic"] * randf_range(0.92, 1.08) * (1.75 if crit else 1.0) * Game.school_mult(school)
+	return {"amt": amt, "phys": s["elem"], "elem": "", "crit": crit, "kb": 80, "pure": true, "school": school}
+
+func _with(pk: Dictionary, extra: Dictionary) -> Dictionary:
+	for k in extra:
+		pk[k] = extra[k]
+	return pk
 
 func _attack() -> void:
 	var st: Dictionary = Game.st
@@ -228,9 +265,16 @@ func _attack() -> void:
 		swing_dur = swing_t
 		swing_ang = aim.angle()
 		swing_arc = arc
-		var elem: String = st["elem"]
+		var elem: String = imbue_elem() if imbue_elem() != "" else st["elem"]
 		world.fx_slash(position, aim.angle(), arc, rng, DB.ELEMENT_COLORS.get(elem, Color(1, 1, 1)) if elem != "" else Color(0.95, 0.95, 1.0))
 		_melee_hits(rng, arc, 1.0)
+		var rel := Game.take_infusion()
+		if rel.size() > 0:
+			var reach: float = minf(rng, 70.0)
+			var o: Vector2 = position + aim * reach
+			if not world.line_clear(position, o):
+				o = position + aim * 16.0
+			Infusions.release(self, rel, o, aim)
 	else:
 		var magic: bool = prof.get("magic", false)
 		var style := "arrow"
@@ -242,12 +286,41 @@ func _attack() -> void:
 			style = "magic"
 			col = DB.ELEMENT_COLORS.get(st["elem"] if st["elem"] != "" else prof["phys"], Color(0.8, 0.5, 1))
 			r = 6.0 if prof.get("splash", 0) == 0 else 8.0
-		world.spawn_projectile({"pos": position + aim * 14, "vel": aim * prof["speed"], "team": "player", "packet": _packet(1.0),
-			"pierce": prof.get("pierce", 0), "splash": prof.get("splash", 0.0), "life": prof.get("life", 1.0), "style": style, "color": col, "radius": r})
+		var imb := imbue_elem()
+		if imb != "":
+			col = DB.ELEMENT_COLORS[imb]
+		var pk := _packet(1.0)
+		var pierce: int = prof.get("pierce", 0)
+		var rel := Game.take_infusion()
+		if not magic:
+			shots += 1
+			if shots % 4 == 0 and Game.has_perk("steadyaim"):
+				if not pk["crit"]:
+					pk["amt"] *= 1.75
+					pk["crit"] = true
+				pierce += 2
+				col = Color(1, 0.9, 0.4)
+				world.fx_ring(position + aim * 14, 14, col, 0.25)
+		var shot := {"pos": position + aim * 14, "vel": aim * prof["speed"], "team": "player", "packet": pk,
+			"pierce": pierce, "splash": prof.get("splash", 0.0), "life": prof.get("life", 1.0), "style": style, "color": col, "radius": r}
+		if rel.size() > 0:
+			# an infused shot flies as a glowing orb and releases the infusion where it lands
+			shot["style"] = "magic"
+			shot["color"] = Infusions.color_of(rel["key"])
+			shot["radius"] = 8.0
+			shot["pierce"] = 0
+			shot["splash"] = 0.0
+			shot["life"] = maxf(0.6, prof.get("life", 1.0))
+			shot["on_impact"] = _release_at.bind(rel)
+		world.spawn_projectile(shot)
 		swing_t = 0.12
 		swing_dur = 0.12
 
-func _melee_hits(rng: float, arc: float, mult: float) -> void:
+func _release_at(p: Vector2, dir: Vector2, rel: Dictionary) -> void:
+	if is_instance_valid(self) and world != null:
+		Infusions.release(self, rel, p, dir)
+
+func _melee_hits(rng: float, arc: float, mult: float, extra: Dictionary = {}) -> void:
 	var hit_any := false
 	for e in world.enemies.duplicate():
 		if not is_instance_valid(e) or e.dead:
@@ -259,28 +332,53 @@ func _melee_hits(rng: float, arc: float, mult: float) -> void:
 			continue
 		if not world.line_clear(position, e.position):
 			continue
-		e.take_hit(_packet(mult), d.normalized())
+		e.take_hit(_with(_packet(mult), extra), d.normalized())
 		hit_any = true
 	for n in world.interactables.duplicate():
 		if is_instance_valid(n) and n.has_method("hit_by_attack") and n.position.distance_to(position) < rng + 10:
 			n.hit_by_attack()
 	if hit_any:
 		shake(2.5)
+		if Game.has_perk("momentum"):
+			momentum = mini(10, momentum + 1)
+			momentum_t = 2.0
 
-func _special() -> void:
+func use_slot(slot: String, loud: bool = true) -> void:
+	## fire whatever is bound to a slot (RMB, Q, E, R, T).
+	var a := slot_ability(slot)
+	if a.is_empty():
+		if loud:
+			_nope("Nothing bound: press K")
+		return
+	if not Game.knows(a) and a["id"] != "arcaneburst":
+		if loud:
+			_nope("%s is locked" % a["name"])
+		return
+	if cd_of(a["id"]) > 0:
+		return
+	if a["kind"] == "spell":
+		_cast_spell(a, loud)
+	else:
+		_use_art(a, loud)
+
+func _use_art(art: Dictionary, loud: bool = true) -> void:
 	var st: Dictionary = Game.st
 	var prof: Dictionary = st["prof"]
+	var need: String = art.get("school", "")
+	if need in ["melee", "ranged"] and art_kind() != need:
+		if loud:
+			_nope("%s needs a %s weapon" % [art["name"], "melee" if need == "melee" else "bow or crossbow"])
+		return
 	combat_t = 4.0
-	if prof.get("magic", false):
+	if art["id"] == "arcaneburst":
 		var cost := 15.0 * (1.0 + 0.03 * (Game.level - 1))
 		if Game.mana < cost:
-			_nope("Not enough mana")
+			if loud:
+				_nope("Not enough mana")
 			return
 		Game.mana -= cost
-		special_cd = 1.4
-		var p := get_global_mouse_position()
-		if p.distance_to(position) > 320:
-			p = position + aim * 320
+		cds[art["id"]] = 1.4
+		var p := _cursor(320)
 		var a = AOE.new()
 		a.world = world
 		a.team = "player"
@@ -288,54 +386,126 @@ func _special() -> void:
 		a.radius = 72.0
 		a.delay = 0.25
 		a.packet = _packet(1.8, true)
-		a.color = DB.ELEMENT_COLORS.get(st["elem"] if st["elem"] != "" else prof["phys"], Color(0.8, 0.5, 1))
+		a.color = DB.ELEMENT_COLORS.get(a.packet["elem"] if a.packet["elem"] != "" else prof["phys"], Color(0.8, 0.5, 1))
 		world.fxl.add_child(a)
 		return
-	if Game.stamina < 30:
-		_nope("Not enough stamina")
+	if Game.stamina < art["sta"]:
+		if loud:
+			_nope("Not enough stamina")
 		return
-	Game.stamina -= 30
-	if prof["kind"] == "proj":
-		special_cd = 1.5
-		var style := "bolt" if DB.item(st["weapon_id"]).get("weapon_type", "") == "crossbow" else "arrow"
-		for i in 5:
-			var a := aim.angle() + lerpf(-0.32, 0.32, i / 4.0)
-			var v := Vector2(cos(a), sin(a))
-			world.spawn_projectile({"pos": position + v * 14, "vel": v * prof["speed"], "team": "player", "packet": _packet(0.8),
-				"pierce": prof.get("pierce", 0), "life": prof.get("life", 1.0), "style": style, "color": Color(0.9, 0.85, 0.7), "radius": 4.0})
-	else:
-		special_cd = 1.2
-		spin_t = 0.35
-		var rng: float = prof["range"] * 1.15
-		world.fx_ring(position, rng, Color(1, 1, 1), 0.3)
-		world.fx_slash(position, 0, TAU, rng, Color(0.95, 0.95, 1.0))
-		_melee_hits(rng, TAU, 1.4)
+	Game.stamina -= art["sta"]
+	cds[art["id"]] = art["cd"]
+	var bow_style := "bolt" if DB.item(st["weapon_id"]).get("weapon_type", "") == "crossbow" else "arrow"
+	match art["id"]:
+		"volley":
+			for i in 5:
+				var a := aim.angle() + lerpf(-0.32, 0.32, i / 4.0)
+				var v := Vector2(cos(a), sin(a))
+				world.spawn_projectile({"pos": position + v * 14, "vel": v * prof["speed"], "team": "player", "packet": _packet(0.8),
+					"pierce": prof.get("pierce", 0), "life": prof.get("life", 1.0), "style": bow_style, "color": Color(0.9, 0.85, 0.7), "radius": 4.0})
+		"rain":
+			var a = AOE.new()
+			a.world = world
+			a.team = "player"
+			a.position = _cursor(340)
+			a.radius = 85.0
+			a.dot = true
+			a.dot_life = 2.4
+			a.tick_rate = 0.3
+			a.look = "arrows"
+			a.packet = _with(_packet(0.55), {"xpk": 0.4, "kb": 20})
+			a.color = Color(0.9, 0.85, 0.7)
+			world.fxl.add_child(a)
+		"pierceshot":
+			world.spawn_projectile({"pos": position + aim * 14, "vel": aim * 1300.0, "team": "player", "packet": _packet(3.5),
+				"pierce": 99, "life": 0.7, "style": bow_style, "color": Color(1, 0.95, 0.7), "radius": 6.0})
+			world.fx_ring(position + aim * 16, 18, Color(1, 0.95, 0.7), 0.25)
+			kbv -= aim * 160
+			shake(3.0)
+		"whirlwind":
+			spin_t = 0.35
+			var rng: float = prof["range"] * 1.15
+			world.fx_ring(position, rng, Color(1, 1, 1), 0.3)
+			world.fx_slash(position, 0, TAU, rng, Color(0.95, 0.95, 1.0))
+			_melee_hits(rng, TAU, 1.4)
+		"dashstrike":
+			dash_t = 0.2
+			dash_dir = aim
+			dash_hit = {}
+			invuln = maxf(invuln, 0.3)
+			_cancel_channel("")
+		"sunder":
+			var rng2: float = prof["range"] * 1.25
+			swing_t = 0.3
+			swing_dur = 0.3
+			swing_ang = aim.angle()
+			swing_arc = deg_to_rad(70)
+			world.fx_slash(position, aim.angle(), deg_to_rad(70), rng2, Skills.color("earth"))
+			world.fx_burst(position + aim * rng2 * 0.7, Skills.color("earth"), 14, 160)
+			_melee_hits(rng2, deg_to_rad(70), 2.8, {"stun": 1.2, "sunder": 5.0, "kb": 260})
+			shake(6.0)
+
+func _dash_tick(delta: float) -> void:
+	dash_t -= delta
+	var before := position
+	position = world.move_circle(position, dash_dir * 950.0 * delta, radius)
+	world.fx_burst(position, Color(0.95, 0.95, 1.0, 0.5), 2, 30, 0.25)
+	for e in world.enemies_near(position, 30):
+		if not dash_hit.has(e):
+			dash_hit[e] = true
+			e.take_hit(_packet(1.6), dash_dir.orthogonal() * (1.0 if randf() < 0.5 else -1.0))
+			world.fx_slash(e.position, dash_dir.angle(), 1.2, 30, Color(0.95, 0.95, 1.0))
+			shake(2.0)
+	if position.distance_to(before) < 1.0:
+		dash_t = 0.0
+	if dash_t <= 0 and dash_hit.size() > 0 and Game.has_perk("momentum"):
+		momentum = mini(10, momentum + dash_hit.size())
+		momentum_t = 2.0
+
+func _dodge(cost: float) -> void:
+	var zephyr := Game.has_perk("zephyr")
+	Game.stamina -= cost
+	dodge_t = 0.26 if zephyr else 0.2
+	invuln = 0.36 if zephyr else 0.3
+	dodge_dir = move_dir if move_dir.length() > 0.1 else aim
+	_cancel_channel("")
+	if Game.has_perk("eyestorm"):
+		var col := Skills.color("wind")
+		world.fx_ring(position, 100, col, 0.35)
+		for e in world.enemies_near(position, 100):
+			e.take_hit(_with(_spell_packet({"elem": "wind", "mult": 0.4, "school": "wind"}), {"kb": 420, "interrupt": true, "xpk": 0.5}), (e.position - position).normalized())
+
+func _cursor(max_d: float) -> Vector2:
+	var mp := get_global_mouse_position()
+	return mp if mp.distance_to(position) < max_d else position + aim * max_d
 
 func _nope(t: String) -> void:
 	world.fx_text(position + Vector2(0, -30), t, Color(0.6, 0.7, 1.0), 12)
 
-func _cast() -> void:
-	var s := current_spell()
-	if s.is_empty():
-		return
-	if spell_cds.get(s["id"], 0.0) > 0:
+func _cast_spell(s: Dictionary, loud: bool = true) -> void:
+	if cd_of(s["id"]) > 0:
 		return
 	var cost := spell_cost(s)
 	if Game.mana < cost:
-		_nope("Not enough mana")
+		if loud:
+			_nope("Not enough mana")
 		return
 	Game.mana -= cost
-	spell_cds[s["id"]] = s["cd"]
+	cds[s["id"]] = s["cd"]
 	combat_t = 4.0
+	if s["school"] in Skills.ELEMENTS:
+		Game.infuse(s["school"])
 	var col: Color = DB.ELEMENT_COLORS[s["elem"]]
 	var mp := get_global_mouse_position()
+	if s["school"] != "":
+		Game.train(s["school"], 8.0 if s.get("support", false) else 1.0)
 	match s["id"]:
 		"firebolt":
 			world.spawn_projectile({"pos": position + aim * 14, "vel": aim * 560.0, "team": "player", "packet": _spell_packet(s),
 				"life": 1.0, "style": "fire", "color": col, "radius": 7.0, "splash": 40.0})
 		"frostnova":
 			for e in world.enemies_near(position, 130):
-				e.take_hit(_spell_packet(s), (e.position - position).normalized())
+				e.take_hit(_with(_spell_packet(s), {"soak": 4.0}), (e.position - position).normalized())
 			world.fx_ring(position, 130, col, 0.5)
 			world.fx_burst(position, col, 30, 260, 0.5)
 		"chain":
@@ -366,6 +536,106 @@ func _cast() -> void:
 			if pts.size() == 1:
 				pts.append(position + aim * 120)
 			world.fx_beam(pts, col)
+		"stoneshard":
+			world.spawn_projectile({"pos": position + aim * 14, "vel": aim * 380.0, "team": "player", "packet": _with(_spell_packet(s), {"kb": 380}),
+				"pierce": 1, "life": 1.2, "style": "rock", "color": col, "radius": 8.0})
+		"waterjet":
+			for i in 3:
+				var ang := aim.angle() + (i - 1) * 0.1
+				var v := Vector2(cos(ang), sin(ang))
+				world.spawn_projectile({"pos": position + v * (12 + i * 6), "vel": v * 620.0, "team": "player", "packet": _spell_packet(s),
+					"life": 0.55, "style": "magic", "color": col, "radius": 5.0})
+		"gust":
+			world.fx_slash(position, aim.angle(), deg_to_rad(100), 150, col)
+			world.fx_burst(position + aim * 40, col, 14, 260, 0.35)
+			for e in world.enemies_near(position, 150):
+				var d: Vector2 = e.position - position
+				if abs(wrapf(d.angle() - aim.angle(), -PI, PI)) < 0.9 and world.line_clear(position, e.position):
+					e.take_hit(_with(_spell_packet(s), {"kb": 520, "interrupt": true}), d.normalized())
+		"firewall":
+			var c := _cursor(300)
+			var perp := aim.orthogonal()
+			var a = AOE.new()
+			a.world = world
+			a.team = "player"
+			a.position = c - perp * 95
+			a.is_line = true
+			a.line_to = perp * 190
+			a.width = 34.0
+			a.dot = true
+			a.dot_life = 4.0
+			a.look = "flames"
+			a.packet = _with(_spell_packet(s), {"xpk": 0.35, "kb": 0})
+			a.color = col
+			world.fxl.add_child(a)
+		"spikes":
+			for i in 7:
+				var p: Vector2 = position + aim * (40 + i * 36)
+				if world.blocked_px(p, true):
+					break
+				var a = AOE.new()
+				a.world = world
+				a.team = "player"
+				a.position = p
+				a.radius = 30.0
+				a.delay = 0.12 + i * 0.05
+				a.look = "spikes"
+				a.packet = _with(_spell_packet(s), {"root": 1.5, "kb": 0, "xpk": 0.6})
+				a.color = col
+				world.fxl.add_child(a)
+		"healtide":
+			Game.add_buff({"key": "healtide", "name": "Healing Tide", "dur": 5.0, "hps": Game.st["max_hp"] * 0.06 * Game.school_mult("water")})
+			fx_heal(col)
+		"tailwind":
+			Game.add_buff({"key": "tailwind", "name": "Tailwind", "dur": 6.0, "speed": 0.35, "aspd": 0.25})
+			world.fx_ring(position, 40, col, 0.4)
+			world.fx_burst(position, col, 16, 200, 0.4)
+		"meteor":
+			var a = AOE.new()
+			a.world = world
+			a.team = "player"
+			a.position = _cursor(360)
+			a.radius = 95.0
+			a.delay = 1.0
+			a.packet = _with(_spell_packet(s), {"kb": 300})
+			a.color = col
+			a.ground = {"radius": 70.0, "dot_life": 3.0, "look": "flames", "color": col, "packet": _with(_spell_packet(_with(s.duplicate(), {"mult": 0.25})), {"xpk": 0.3, "kb": 0})}
+			world.fxl.add_child(a)
+		"quake":
+			world.fx_ring(position, 150, col, 0.45)
+			world.fx_ring(position, 90, col, 0.3)
+			world.fx_burst(position, col, 30, 260, 0.5)
+			shake(9.0)
+			for e in world.enemies_near(position, 150):
+				e.take_hit(_with(_spell_packet(s), {"stun": 1.5, "kb": 160}), (e.position - position).normalized())
+		"maelstrom":
+			var a = AOE.new()
+			a.world = world
+			a.team = "player"
+			a.position = _cursor(360)
+			a.radius = 95.0
+			a.dot = true
+			a.dot_life = 4.0
+			a.pull = 110.0
+			a.look = "whirl"
+			a.packet = _with(_spell_packet(s), {"soak": 4.0, "xpk": 0.35, "kb": 0})
+			a.color = col
+			world.fxl.add_child(a)
+		"cyclone":
+			var a = AOE.new()
+			a.world = world
+			a.team = "player"
+			a.position = position + aim * 30
+			a.vel = aim * 150.0
+			a.radius = 55.0
+			a.dot = true
+			a.dot_life = 3.5
+			a.tick_rate = 0.3
+			a.pull = 160.0
+			a.look = "whirl"
+			a.packet = _with(_spell_packet(s), {"interrupt": true, "xpk": 0.3, "kb": 0})
+			a.color = col
+			world.fxl.add_child(a)
 		"smite":
 			var p := mp if mp.distance_to(position) < 360 else position + aim * 360
 			var a = AOE.new()
@@ -420,7 +690,7 @@ func throw_bomb(id: String) -> void:
 	var elem := DB.throw_element(id)
 	var amt: float = 28.0 * pow(1.6, t - 1) * Game.st["ranged"]
 	world.spawn_projectile({"pos": position, "target": mp, "team": "player", "style": "bomb", "life": 0.45, "splash": 80.0,
-		"color": DB.ELEMENT_COLORS.get(elem, Color(1, 0.5, 0.2)), "packet": {"amt": amt, "phys": elem, "elem": "", "crit": false, "kb": 200, "pure": true}})
+		"color": DB.ELEMENT_COLORS.get(elem, Color(1, 0.5, 0.2)), "packet": {"amt": amt * Game.school_mult("ranged"), "phys": elem, "elem": "", "crit": false, "kb": 200, "pure": true, "school": "ranged"}})
 
 func take_hit(amount: float, src_level: int) -> void:
 	if dead or invuln > 0 or dodge_t > 0:
@@ -435,8 +705,24 @@ func take_hit(amount: float, src_level: int) -> void:
 	if st.get("block", 0.0) > 0 and randf() < st["block"]:
 		final *= 0.4
 		world.fx_text(position + Vector2(0, -30), "Block", Color(0.8, 0.8, 0.9), 12)
+	final *= 1.0 - st.get("dr", 0.0)
 	final = max(1.0, final)
 	Game.hp -= final
+	if Game.hp <= 0 and phoenix_cd <= 0 and Game.has_perk("phoenix"):
+		phoenix_cd = 180.0
+		Game.hp = st["max_hp"] * 0.4
+		invuln = 1.0
+		var fc := Skills.color("fire")
+		world.fx_text(position + Vector2(0, -44), "PHOENIX HEART", fc, 18)
+		world.fx_ring(position, 150, fc, 0.6)
+		world.fx_anim(position, "vfx/explosion", fc, 2.4)
+		for e in world.enemies_near(position, 150):
+			e.take_hit(_spell_packet({"elem": "fire", "mult": 2.5, "school": "fire"}), (e.position - position).normalized())
+	elif Game.hp > 0 and Game.hp < st["max_hp"] * 0.3 and stoneskin_cd <= 0 and Game.has_perk("stoneskin"):
+		stoneskin_cd = 60.0
+		Game.add_buff({"key": "stoneskin", "name": "Stoneskin", "dur": 6.0, "dr": 0.5})
+		world.fx_text(position + Vector2(0, -44), "STONESKIN", Skills.color("earth"), 16)
+		world.fx_ring(position, 34, Skills.color("earth"), 0.5)
 	flash = 0.15
 	invuln = 0.12
 	combat_t = 5.0
@@ -448,6 +734,14 @@ func take_hit(amount: float, src_level: int) -> void:
 		dead = true
 		if Game.main:
 			Game.main.on_player_death()
+
+func fx_skill_up(school: String, lv: int) -> void:
+	if world == null:
+		return
+	var c := Skills.color(school)
+	world.fx_text(position + Vector2(0, -48), "%s %d!" % [Skills.school_name(school), lv], c, 18)
+	world.fx_ring(position, 44, c, 0.6)
+	world.fx_burst(position, c, 20, 160, 0.6)
 
 func fx_heal(c: Color) -> void:
 	world.fx_burst(position, c, 14, 90, 0.6)
@@ -481,14 +775,14 @@ func _find_target() -> void:
 
 func prompt_text() -> String:
 	if fishing.size() > 0:
-		return "[E] Reel in!" if fishing.get("bite", false) else "Fishing... wait for a bite"
+		return "[F] Reel in!" if fishing.get("bite", false) else "Fishing... wait for a bite"
 	if channel.size() > 0:
 		return ""
 	if target != null and is_instance_valid(target):
 		return target.get_prompt()
 	var wp := _water_point()
 	if wp != Vector2.INF:
-		return "[E] Fish (%s)" % world.location_at(wp)
+		return "[F] Fish (%s)" % world.location_at(wp)
 	return ""
 
 func _water_point() -> Vector2:
@@ -595,6 +889,15 @@ func _draw() -> void:
 		Sprites.draw(self, "characters/player_helm", Vector2.ZERO, frame, flip, Color(hc, alpha))
 	if aim.y >= -0.3:
 		_draw_weapon(bob)
+	var inf: Array = Game.infusion
+	if inf.size() > 0:
+		var ready := Game.infusion_ready().size() > 0
+		for i in inf.size():
+			var a := draw_t * 2.4 + TAU * i / inf.size()
+			var op := Vector2(cos(a) * 17.0, -6.0 + sin(a) * 7.0)
+			var oc: Color = DB.ELEMENT_COLORS[inf[i]]
+			draw_circle(op, 5.0 if ready else 4.0, Color(oc, 0.35))
+			draw_circle(op, 3.0, oc.lightened(0.2))
 	if channel.size() > 0:
 		var k: float = channel["t"] / channel["dur"]
 		draw_rect(Rect2(-18, -34, 36, 5), Color(0, 0, 0, 0.7))

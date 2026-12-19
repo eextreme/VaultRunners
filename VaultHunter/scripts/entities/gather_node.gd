@@ -43,8 +43,8 @@ func get_prompt() -> String:
 		return ""
 	var k: Dictionary = KINDS[kind]
 	if kind in ["crate", "chest", "scavenge"]:
-		return "[E] %s %s" % [k["verb"], {"crate": "Crate", "chest": "Chest", "scavenge": "Rubble"}[kind]]
-	return "[E] %s %s" % [k["verb"], DB.iname(item_id)]
+		return "[F] %s %s" % [k["verb"], {"crate": "Crate", "chest": "Chest", "scavenge": "Rubble"}[kind]]
+	return "[F] %s %s" % [k["verb"], DB.iname(item_id)]
 
 func can_harvest() -> String:
 	if depleted:

@@ -1,6 +1,7 @@
 extends Node
 ## Visual check: godot --path . -- --shots   (writes PNGs to user://shots)
 
+const Skills = preload("res://scripts/core/skills.gd")
 var main
 var dir := "user://shots"
 
@@ -100,6 +101,60 @@ func run() -> void:
 	main.open_window("map")
 	await frames(3)
 	await shot("12_map")
+	main.open_win.close()
+	# disciplines
+	for pair in [["fire", 12], ["earth", 22], ["water", 20], ["wind", 20], ["melee", 15], ["ranged", 6]]:
+		Game.skills[pair[0]] = {"lv": pair[1], "xp": int(Skills.xp_next(pair[1]) * 0.4)}
+	Game.recalc()
+	main.open_window("skills", "earth")
+	await frames(3)
+	await shot("14_disciplines")
+	main.windows["skills"]._pick("combos")
+	await frames(3)
+	await shot("15_combos")
+	main.open_win.close()
+	main.enter_vault(DB.vault_by_id["rootcellar_warrens"])
+	await frames(30)
+	var vw3 = Game.world
+	p.position = vw3.find_free_near(vw3.center_of(vw3.rooms[1]["c"]), 12)
+	Game.hp = 9999
+	for e in vw3.enemies_near(p.position, 600):
+		e.aggroed = true
+	await frames(40)
+	for sid in ["maelstrom", "firewall", "cyclone", "spikes"]:
+		Game.mana = 999
+		p.cds = {}
+		p._cast_spell(Skills.spell(sid))
+		await frames(8)
+	await frames(10)
+	await shot("16_spells")
+	Game.mana = 999
+	p.cds = {}
+	p._cast_spell(Skills.spell("quake"))
+	await frames(6)
+	await shot("17_quake")
+	# infusions
+	await frames(90)
+	for sid in ["waterjet", "gust"]:
+		p.cds = {}
+		Game.mana = 999
+		p._cast_spell(Skills.spell(sid))
+	await frames(2)
+	await shot("18_infusion_ready")
+	p.atk_cd = 0
+	p._attack()
+	await frames(25)
+	await shot("19_thunderhead")
+	Game.infusion = ["fire", "fire", "fire"]
+	p.atk_cd = 0
+	p._attack()
+	await frames(30)
+	await shot("20_inferno")
+	main.enter_world(main.overworld, main.overworld.gate_spot)
+	await frames(5)
+	main.open_window("skills", "infusions")
+	await frames(3)
+	await shot("21_infusions_page")
 	main.open_win.close()
 	print("[SHOT] DONE")
 	get_tree().quit()
