@@ -26,6 +26,11 @@ Elements combine: Water Soaks, then Fire makes Steam, Wind Conducts (stun), Eart
 4. Fight through the wings to the Heart. Beat the guardian for its trophy.
 5. Leave through the Heart Arch. Sell, craft, upgrade, go again.
 
+[Co-op]
+When a party member opens a Vault, everyone else is invited: press G to follow them in, or pick ⚑ Join at the Gate Circle. Following costs no Keystone.
+Choosing a Vault your party is already inside also offers to join them for free.
+Mine depths are shared too: go down the same shaft and you land in the same cave.
+
 [Tips]
 Guardians and creatures have weaknesses: hit them with the right element (spells, signature gear, bombs) for +50%.
 Smelt ore at the Forge Row furnace (2 ore + 1 Coal). The Deeps below Coppervein Mine hold better ore. A pickaxe breaks rock one grade above its own.
@@ -77,17 +82,35 @@ func build() -> void:
 	hl.custom_minimum_size.x = 900
 	hs.add_child(hl)
 	tabs.add_child(hs)
+	var qs := ScrollContainer.new()
+	qs.name = "Quests"
+	qs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var q := K.vbox(6)
-	q.name = "Quests"
-	tabs.add_child(q)
+	q.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	qs.add_child(q)
+	tabs.add_child(qs)
+	if not Net.peers_changed.is_connected(_on_net_changed):
+		Net.peers_changed.connect(_on_net_changed)
 
 func open(arg = null) -> void:
-	readonly = arg == "journal"
+	readonly = arg == "journal" or arg == "quests"
 	tabs.set_tab_hidden(1, not readonly)
 	tabs.set_tab_hidden(2, not readonly)
 	tabs.set_tab_hidden(3, not readonly)
-	tabs.current_tab = 0
+	tabs.current_tab = 3 if arg == "quests" or (readonly and not Game.tut.steps_done()) else 0
+	if not readonly and Net.online:
+		# co-op: if the party is inside a vault, start on it
+		var pv := Net.party_vaults()
+		if pv.size() > 0 and not String(sel).begins_with("party:"):
+			sel = "party:" + String(pv[0]["inst"])
 	super.open(arg)
+
+func _on_net_changed() -> void:
+	## the party roster or its vaults changed: keep the gate list current while it is open.
+	if visible and not readonly:
+		if String(sel).begins_with("party:") and not Net.instances.has(String(sel).substr(6)):
+			sel = ""
+		refresh()
 
 func refresh() -> void:
 	title_lbl.text = ("Vault Hunter's Journal" if readonly else "The Gate Circle") + " · Rank: %s · %d / 40 Vaults cleared" % [Game.rank_name(), _cleared_count()]
@@ -176,6 +199,13 @@ func _detail() -> void:
 		return
 	var v: Dictionary = DB.vault_by_id[sel]
 	detail.add_child(K.label(v["name"], 20, v["theme"]["accent"]))
+	if Net.online and not readonly:
+		for pv in Net.party_vaults():
+			if pv["meta"].get("vid", "") == v["id"]:
+				var jb := K.button("⚑ Join %s inside (free)" % pv["meta"].get("owner", "your party"), _join_party.bind(String(pv["inst"])), 320)
+				detail.add_child(jb)
+				detail.add_child(K.label("Your party is already in this Vault. Join them instead of opening a new run: it costs no Keystone.", 13, Color(0.55, 0.85, 1.0), true))
+				break
 	detail.add_child(K.label("Band %d · Levels %s · Cleared %d times" % [v["band"], v["levels"], Game.cleared.get(v["id"], 0)], 13, K.DIM))
 	detail.add_child(K.label("Guardian: %s (weak to %s)" % [v["guardian"], ", ".join(v["guardian_weak_to"]) if v["guardian_weak_to"].size() > 0 else "nothing known"], 14, K.TEXT, true))
 	detail.add_child(K.label("Rare: %s, in the %s" % [v["rare"]["name"], v["rare"]["lair"]], 13, K.DIM, true))
@@ -241,14 +271,56 @@ func _open_gate(vid: String) -> void:
 	main.enter_vault(v)
 
 func _fill_quests() -> void:
-	var q: VBoxContainer = tabs.get_child(3)
+	var q: VBoxContainer = tabs.get_child(3).get_child(0)
 	K.clear(q)
-	q.add_child(K.label("Lodge Primer", 17, K.GOLD))
+	var tu = Game.tut
+	if not tu.steps_done():
+		var hh := K.hbox(10)
+		hh.add_child(K.label("First Steps", 17, K.GOLD))
+		hh.add_child(K.button("Skip First Steps", _skip_steps, 180))
+		q.add_child(hh)
+		for i in tu.STEPS.size():
+			var s: Dictionary = tu.STEPS[i]
+			var done: bool = tu.step > i
+			var cur: bool = tu.step == i
+			q.add_child(K.label(("✔ " if done else ("➤ " if cur else "· ")) + s["title"] + (": " + s["text"] if cur else ""), 14, K.GOOD if done else (K.GOLD if cur else K.DIM), true))
+		q.add_child(K.sep())
+	q.add_child(_track_head("Lodge Primer", "main"))
 	for i in Game.QUEST_STEPS.size() - 1:
 		var done := Game.quest_stage > i
 		var cur := Game.quest_stage == i
 		q.add_child(K.label(("✔ " if done else ("➤ " if cur else "· ")) + Game.QUEST_STEPS[i], 14, K.GOOD if done else (K.GOLD if cur else K.DIM)))
 	q.add_child(K.sep())
-	q.add_child(K.label("Contracts (manage at the Lodge board)", 17, K.GOLD))
+	q.add_child(_track_head("Initiate's Tasks  (%d / %d done)" % [tu.tasks.size(), tu.TASKS.size()], "task" if tu.tasks_left() > 0 else ""))
+	if not tu.steps_done():
+		q.add_child(K.label("These open once First Steps is done, but anything you do early still counts.", 13, K.DIM, true))
+	var tracked: Dictionary = tu.tracked_task()
+	for t in tu.TASKS:
+		var done: bool = tu.tasks.has(t["id"])
+		var cur: bool = tracked.get("id", "") == t["id"]
+		var txt := "%s%s: %s  (%d Crowns, %d XP)" % ["✔ " if done else ("➤ " if cur else "· "), t["name"], t["text"], t["crowns"], t["xp"]]
+		q.add_child(K.label(txt, 14, K.GOOD if done else (K.GOLD if cur else K.TEXT), true))
+	q.add_child(K.sep())
+	q.add_child(_track_head("Contracts (manage at the Lodge board)", "contract"))
 	for c in Game.contracts:
 		q.add_child(K.label(main.contract_text(c), 14, K.GOOD if Game.contract_done(c) else K.TEXT, true))
+
+func _skip_steps() -> void:
+	Game.tut.skip_steps()
+	refresh()
+
+func _track_head(title: String, id: String) -> HBoxContainer:
+	## a section heading with a Track button: the tracked quest gets the guide arrow and a ★ in the HUD tracker.
+	var h := K.hbox(10)
+	h.add_child(K.label(title, 17, K.GOLD))
+	if id != "":
+		var on: bool = Game.tracked == id
+		var b := K.button("★ Tracked" if on else "Track", _track.bind(id), 120)
+		b.disabled = on
+		h.add_child(b)
+	return h
+
+func _track(id: String) -> void:
+	Game.tracked = id
+	Game.quest_changed.emit()
+	refresh()

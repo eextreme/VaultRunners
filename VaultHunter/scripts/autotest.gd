@@ -13,6 +13,12 @@ func frames(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
 
+func tracker(tag: String) -> void:
+	var QL = load("res://scripts/core/quest_log.gd")
+	var es: Array = QL.entries()
+	var g: Dictionary = QL.guide_for(Game.tracked, es)
+	say("tracker %s: %s | arrow -> %s" % [tag, " ; ".join(es.map(func(e): return "%s [%s]" % [e["title"], ", ".join(e["subs"].map(func(x): return "%s %d/%d" % x))])), g.get("label", "-")])
+
 func say(s: String) -> void:
 	print("[AUTOTEST] ", s)
 
@@ -40,9 +46,47 @@ func run() -> void:
 		await frames(2)
 		main.open_win.close()
 	say("windows ok")
+	# tutorial: First Steps advance in order
+	var tu = Game.tut
+	say("tutorial step %d (%s)" % [tu.step, tu.current().get("id", "-")])
+	tu.on_event("move", 400.0)
+	tu.on_event("sprint", 2.0)
+	for i in 2:
+		Game.event("dodge")
+	Game.event("cast", "firebolt")
+	say("tutorial after cast-before-attack: step %s (attack must come first)" % tu.current().get("id", "-"))
+	for i in 3:
+		Game.event("attack")
+	Game.event("cast", "firebolt")
+	Game.event("infuse", "fire_fire")
+	main.open_window("inventory")
+	main.open_win.close()
+	Game.event("gather", "tree")
+	Game.event("kill", "Hare")
+	Game.event("quick", "minor_healing_draught")
+	var c0 := Game.crowns
+	main.open_window("journal", "journal")
+	main.open_win.close()
+	say("tutorial steps done %s, reward %d crowns, tracked task %s" % [tu.steps_done(), Game.crowns - c0, tu.tracked_task().get("id", "-")])
+	Game.event("sell", "timber")
+	Game.event("craft_method", "cook")
+	say("tasks done %s" % [tu.tasks.keys()])
+	# tree collision: only the trunk blocks
+	var ow = Game.world
+	var tree_n = null
+	for n in ow.interactables:
+		if n.get("kind") == "tree" and ow.circle_free(n.position + Vector2(0, -40), 11.0):
+			tree_n = n
+			break
+	if tree_n:
+		var tp: Vector2 = tree_n.position
+		say("tree collision: trunk blocked %s, 20px left free %s, under canopy free %s, 18px below free %s" % [not ow.circle_free(tp, 11.0), ow.circle_free(tp + Vector2(-20, 0), 11.0), ow.circle_free(tp + Vector2(0, -24), 11.0), ow.circle_free(tp + Vector2(0, 16), 11.0)])
 	# quest + crafting
+	tracker("start")
 	Game.talk_hesk()
-	Game.add("fieldstone", 2)
+	Game.add("fieldstone", 1)
+	tracker("stage1")
+	Game.add("fieldstone", 1)
 	Game.add("copper_ore", 1)
 	Game.add("resin", 1)
 	Game.add("timber", 4)
@@ -201,6 +245,45 @@ func run() -> void:
 	say("stoneskin buff %s dr %.2f" % [Game.buffs.has("stoneskin"), Game.st["dr"]])
 	Game.hp = Game.st["max_hp"]
 	await frames(30)
+	# attack chains: every weapon family runs its whole chain against a sturdy target
+	var Ch = load("res://scripts/core/chains.gd")
+	var keep_w: int = Game.equipped["weapon"]
+	for fam in Ch.CHAINS:
+		var wid := ""
+		for id in DB.items:
+			if DB.items[id].get("weapon_type", "") == fam:
+				wid = id
+				break
+		if fam != "fists" and wid == "":
+			say("chain %s: no weapon in the data" % fam)
+			continue
+		if wid != "":
+			var g := Game.add_gear(wid, 1, false, false)
+			Game.equipped["weapon"] = g["uid"]
+		else:
+			Game.equipped["weapon"] = 0
+		Game.recalc()
+		var dummy = Game.world.spawn_enemy(load("res://scripts/core/spawns.gd").wildlife("boar", 1), p.position + p.aim * 40)
+		dummy.max_hp = 1e7
+		dummy.hp = 1e7
+		dummy.passive = true
+		var names: Array = []
+		var n: int = Ch.CHAINS[fam].size()
+		for i in n + 1:
+			# keep the target just ahead (lunges and knockback move things around)
+			dummy.position = p.position + Vector2(minf(56.0, float(Game.st["prof"].get("range", 200)) * 0.8), 0)
+			dummy.kb = Vector2.ZERO
+			p.aim = Vector2.RIGHT
+			p.atk_cd = 0
+			p._attack()
+			names.append(p.last_chain["name"])
+			await frames(3)
+		await frames(20)
+		say("chain %s (%s): %s | dmg %.0f" % [fam, wid if wid != "" else "-", " > ".join(names), 1e7 - dummy.hp])
+		dummy.queue_free()
+		Game.world.enemies.erase(dummy)
+	Game.equipped["weapon"] = keep_w
+	Game.recalc()
 	say("combat ok")
 	# vault
 	var v = DB.vault_by_id["rootcellar_warrens"]
@@ -209,6 +292,7 @@ func run() -> void:
 	await frames(20)
 	var vw = Game.world
 	say("in vault %s: rooms %d enemies %d rare %s" % [vw.world_name, vw.rooms.size(), vw.enemies.size(), vw.rare_stirring])
+	tracker("vault")
 	p.position = vw.guardian.position + Vector2(0, 120)
 	Game.hp = 99999
 	await frames(60)
@@ -216,6 +300,7 @@ func run() -> void:
 	vw.guardian.take_hit({"amt": 1e9, "phys": "fire", "elem": ""}, Vector2.ZERO)
 	await frames(10)
 	say("guardian dead %s cleared %s quest %d" % [vw.guardian_dead, Game.cleared, Game.quest_stage])
+	tracker("vault cleared")
 	for e in vw.enemies.duplicate():
 		if is_instance_valid(e):
 			e.take_hit({"amt": 1e9, "phys": "slash", "elem": "lightning"}, Vector2.RIGHT)

@@ -10,6 +10,7 @@ signal skills_changed
 
 const Skills = preload("res://scripts/core/skills.gd")
 const Infusion = preload("res://scripts/core/infusion.gd")
+const Tutorial = preload("res://scripts/core/tutorial.gd")
 
 var save_path := "user://vault_hunter_save.json"
 const QUEST_STEPS = [
@@ -69,6 +70,9 @@ var play_time := 0.0
 var seen_creatures: Dictionary = {}
 var fox_bound := false
 var in_game := false
+var tut = Tutorial.new()
+var tracked := "main"     # quest tracker entry the guide arrow follows: main, task, vault or contract
+var tracker_mode := 0     # 0 full, 1 compact, 2 hidden
 
 var near: Dictionary = {}
 var st: Dictionary = {}
@@ -84,7 +88,7 @@ func _setup_input() -> void:
 		"dodge": [KEY_SPACE], "sprint": [KEY_SHIFT], "interact": [KEY_F],
 		"ab_q": [KEY_Q], "ab_e": [KEY_E], "ab_r": [KEY_R], "ab_t": [KEY_T],
 		"inventory": [KEY_I], "craft": [KEY_C], "map": [KEY_M], "journal": [KEY_J], "pause": [KEY_ESCAPE],
-		"skills": [KEY_K],
+		"skills": [KEY_K], "follow": [KEY_G], "tracker": [KEY_L],
 		"quick1": [KEY_1], "quick2": [KEY_2], "quick3": [KEY_3], "quick4": [KEY_4], "quicksave": [KEY_F5], "fullmap": [],
 	}
 	for a in keys:
@@ -128,6 +132,8 @@ func new_game() -> void:
 	play_time = 0.0
 	seen_creatures = {}
 	fox_bound = false
+	tut.reset()
+	tracked = "main"
 	reset_skills()
 	binds = Skills.DEFAULT_BINDS.duplicate()
 	infusion = []
@@ -375,6 +381,7 @@ func bind(slot: String, id: String) -> void:
 		if k != slot and binds[k] == id:
 			binds[k] = binds[slot]
 	binds[slot] = id
+	event("bind", id)
 	stats_changed.emit()
 
 func infuse(elem: String) -> void:
@@ -400,6 +407,7 @@ func take_infusion() -> Dictionary:
 		em += school_mult(e)
 		train(e, 4.0)
 	r["emult"] = em / infusion.size()
+	event("infuse", r["key"])
 	r["elems"] = infusion.duplicate()
 	infusion = []
 	infusion_t = 0.0
@@ -623,6 +631,7 @@ func craft(rid: String) -> bool:
 		var verb: String = {"smelt": "🔥 SMELTED", "cook": "🍲 COOKED", "cut": "💎 CUT"}.get(r["method"], "⚒ CRAFTED")
 		msg("[%s: %dx %s]" % [verb, r["qty"], DB.iname(out)], Color(0.75, 0.95, 0.7))
 	event("craft", out)
+	event("craft_method", r["method"])
 	return true
 
 # ------------------------------------------------------------------ free forge
@@ -715,6 +724,7 @@ func upgrade(uid: int, catalyst: bool) -> int:
 	if g.is_empty() or not can_upgrade(g, catalyst):
 		return -1
 	var u := upgrade_info(g, catalyst)
+	event("upgrade", g["id"])
 	take(u["ingot"], 2)
 	take(u["shard"], 2)
 	crowns -= u["crowns"]
@@ -809,6 +819,7 @@ func check_quest() -> void:
 				advance_quest()
 
 func event(kind: String, data = null) -> void:
+	tut.on_event(kind, data)
 	if kind == "have" or kind == "craft":
 		check_quest()
 	if kind == "open_vault" and quest_stage == 4 and data == "rootcellar_warrens":
@@ -825,7 +836,7 @@ func event(kind: String, data = null) -> void:
 func talk_hesk() -> String:
 	if quest_stage == 0:
 		advance_quest()
-		return "Initiate! The Vaults open to Keystones you forge yourself. Fetch 2 Fieldstone (Greystone Quarry), 1 Copper Ore (Coppervein Mine) and 1 Resin (Whisperwood Edge), or buy them at Marla Coin's market. Then craft a Blank Keystone."
+		return "Initiate! The Vaults open to Keystones you forge yourself. Fetch 2 Fieldstone (Greystone Quarry), 1 Copper Ore (Coppervein Mine) and 1 Resin (Whisperwood Edge), or buy them at Marla Coin's market. Then craft a Blank Keystone.\n\nThe Lodge also keeps a list of Initiate's Tasks, small jobs around town that pay. They're in your Journal (J), and the gold arrow points the way."
 	if quest_stage == 6:
 		advance_quest()
 		return "You brought the Rootmother's heart home. The Lodge marks you a true hunter. Clear every band 1 Vault and you'll earn Ironmark."
@@ -887,7 +898,7 @@ func save_game() -> void:
 		"house": house, "forge_tier": forge_tier, "garden": garden, "garden_ready_day": garden_ready_day,
 		"quest_stage": quest_stage, "contracts": contracts, "kills": kills, "exalt_fails": exalt_fails,
 		"binds": binds, "infusions_found": infusions_found, "skills": skills, "day": day, "time_of_day": time_of_day, "play_time": play_time,
-		"seen": seen_creatures, "fox": fox_bound,
+		"seen": seen_creatures, "fox": fox_bound, "tut": tut.to_save(), "tracked": tracked, "tracker_mode": tracker_mode,
 	}
 	if player:
 		d["pos"] = [player.position.x, player.position.y]
@@ -955,6 +966,11 @@ func load_game() -> Dictionary:
 	play_time = float(d.get("play_time", 0.0))
 	seen_creatures = d.get("seen", {})
 	fox_bound = bool(d.get("fox", false))
+	tut.from_save(d.get("tut"), quest_stage > 0 or level > 1)
+	tracked = String(d.get("tracked", "main"))
+	tracker_mode = clampi(int(d.get("tracker_mode", 0)), 0, 2)
+	if fox_bound:
+		tut.tasks["sorrel"] = true
 	buffs = {}
 	recalc()
 	hp = clampf(float(d.get("hp", st["max_hp"])), 1.0, st["max_hp"])

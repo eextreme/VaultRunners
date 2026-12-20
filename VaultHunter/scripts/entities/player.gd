@@ -7,6 +7,7 @@ const Decor = preload("res://scripts/entities/decor.gd")
 
 const Skills = preload("res://scripts/core/skills.gd")
 const Infusions = preload("res://scripts/entities/infusions.gd")
+const Chains = preload("res://scripts/core/chains.gd")
 const SPELLS = Skills.SPELLS
 
 var world
@@ -23,6 +24,13 @@ var swing_t := 0.0
 var swing_dur := 0.2
 var swing_ang := 0.0
 var swing_arc := 1.5
+var swing_rev := false
+# attack chains
+var chain_step := 0          # the step the next attack will use
+var chain_t := 0.0           # time left to continue the chain
+var chain_wid := "x"         # weapon the chain was started with
+var last_chain: Dictionary = {}
+var crit_bonus := 0.0
 var spin_t := 0.0
 var walk := 0.0
 var flash := 0.0
@@ -160,7 +168,12 @@ func _process(delta: float) -> void:
 		position = world.move_circle(position, dodge_dir * 520.0 * delta, radius)
 		world.fx_burst(position, Color(1, 1, 1, 0.4), 1, 10, 0.25)
 	else:
+		var p0 := position
 		position = world.move_circle(position, move_dir * speed * delta, radius)
+		if move_dir.length() > 0.1 and not Game.tut.steps_done():
+			Game.tut.on_event("move", position.distance_to(p0))
+			if sprinting:
+				Game.tut.on_event("sprint", delta)
 	if kbv.length() > 4:
 		position = world.move_circle(position, kbv * delta, radius)
 		kbv = kbv.lerp(Vector2.ZERO, min(1.0, delta * 9.0))
@@ -217,6 +230,7 @@ func _regen_and_near(st: Dictionary, delta: float) -> void:
 	else:
 		cam.offset = Vector2.ZERO
 	swing_t = max(0.0, swing_t - delta)
+	chain_t = maxf(0.0, chain_t - delta)
 	spin_t = max(0.0, spin_t - delta)
 	queue_redraw()
 
@@ -234,7 +248,7 @@ func _packet(mult: float, magic: bool = false, phys_override: String = "", elem_
 		m = st["melee"]
 	if st.has("cloth") and (magic or prof.get("magic", false)):
 		m *= 1.0
-	var crit: bool = randf() * 100.0 < st["crit"]
+	var crit: bool = randf() * 100.0 < st["crit"] + crit_bonus
 	var amt := base * mult * m * randf_range(0.92, 1.08) * (1.75 if crit else 1.0)
 	var phys: String = phys_override if phys_override != "" else prof["phys"]
 	var elem: String = elem_override if elem_override != "" else st["elem"]
@@ -268,21 +282,61 @@ func _attack() -> void:
 	var st: Dictionary = Game.st
 	var prof: Dictionary = st["prof"]
 	combat_t = 4.0
-	var cd: float = prof["cd"] / st["aspd"]
+	# --- attack chain: which step of this weapon's combo is this?
+	var wid: String = st["weapon_id"]
+	if wid != chain_wid or chain_t <= 0.0:
+		chain_step = 0
+		chain_wid = wid
+	var chain: Array = Chains.chain_of(wid)
+	chain_step = clampi(chain_step, 0, chain.size() - 1)
+	var stp: Dictionary = chain[chain_step]
+	var fin: bool = chain_step == chain.size() - 1
+	last_chain = {"name": stp["name"], "step": chain_step, "size": chain.size(), "fin": fin}
+	chain_step = 0 if fin else chain_step + 1
+	var cd: float = prof["cd"] / st["aspd"] * float(stp.get("cd", 1.0))
 	atk_cd = cd
+	chain_t = cd + Chains.WINDOW
+	Game.event("attack")
+	var dmg: float = float(stp.get("dmg", 1.0))
+	var extra: Dictionary = stp.get("fx", {}).duplicate()
+	if stp.has("kb"):
+		extra["kb"] = float(prof.get("kb", 100)) * float(stp["kb"])
+	if fin:
+		shake(3.0)
+		world.fx_text(position + Vector2(0, -38), stp["name"], Color(1, 0.88, 0.5), 13)
 	if prof["kind"] == "melee":
-		var rng: float = prof["range"]
-		var arc := deg_to_rad(prof["arc"])
-		swing_t = min(0.22, cd * 0.8)
+		var rng: float = float(prof["range"]) * float(stp.get("range", 1.0))
+		var arc: float = deg_to_rad(float(stp["arc_deg"])) if stp.has("arc_deg") else deg_to_rad(prof["arc"]) * float(stp.get("arc", 1.0))
+		arc = minf(arc, TAU)
+		if stp.has("lunge"):
+			position = world.move_circle(position, aim * float(stp["lunge"]), radius)
+		swing_t = min(0.22 if arc < PI * 1.5 else 0.3, cd * 0.8)
 		swing_dur = swing_t
 		swing_ang = aim.angle()
 		swing_arc = arc
+		swing_rev = stp.get("rev", false)
 		var elem: String = imbue_elem() if imbue_elem() != "" else st["elem"]
 		var sc: Color = DB.ELEMENT_COLORS.get(elem, Color(1, 1, 1)) if elem != "" else Color(0.95, 0.95, 1.0)
+		if fin:
+			sc = sc.lerp(Color(1, 0.9, 0.55), 0.35)
 		world.fx_slash(position, aim.angle(), arc, rng, sc)
 		net_swings += 1
 		net_swing = [aim.angle(), arc, rng, sc]
-		_melee_hits(rng, arc, 1.0)
+		crit_bonus = float(stp.get("critb", 0.0))
+		_melee_hits(rng, arc, dmg, extra)
+		crit_bonus = 0.0
+		for i in range(1, int(stp.get("hits", 1))):
+			get_tree().create_timer(0.09 * i).timeout.connect(_chain_rehit.bind(rng, arc, dmg * 0.6, extra, sc))
+		if stp.has("shock"):
+			var sp: Vector2 = position + aim * minf(rng * 0.7, 56.0)
+			if not world.line_clear(position, sp):
+				sp = position + aim * 12.0
+			var sr: float = float(stp["shock"])
+			world.fx_ring(sp, sr, Color(0.85, 0.7, 0.45), 0.35)
+			world.fx_burst(sp, Color(0.6, 0.5, 0.35), 14, 160, 0.4)
+			shake(5.0)
+			for e in world.enemies_near(sp, sr):
+				e.take_hit(_with(_packet(dmg * 0.6), extra.duplicate()), (e.position - sp).normalized())
 		var rel := Game.take_infusion()
 		if rel.size() > 0:
 			var reach: float = minf(rng, 70.0)
@@ -304,32 +358,54 @@ func _attack() -> void:
 		var imb := imbue_elem()
 		if imb != "":
 			col = DB.ELEMENT_COLORS[imb]
-		var pk := _packet(1.0)
-		var pierce: int = prof.get("pierce", 0)
+		if stp.has("radius"):
+			r = float(stp["radius"])
+		if fin:
+			col = col.lerp(Color(1, 0.92, 0.6), 0.3)
 		var rel := Game.take_infusion()
+		var n: int = int(stp.get("shots", 1))
+		var spread: float = deg_to_rad(float(stp.get("spread", 0.0)))
+		var mid: int = n / 2
+		var steady := false
 		if not magic:
 			shots += 1
-			if shots % 4 == 0 and Game.has_perk("steadyaim"):
+			steady = shots % 4 == 0 and Game.has_perk("steadyaim")
+		for i in n:
+			var dir: Vector2 = aim.rotated((i - (n - 1) * 0.5) * spread)
+			var pk := _with(_packet(dmg), extra.duplicate())
+			var pierce: int = int(prof.get("pierce", 0)) + int(stp.get("pierce", 0))
+			var scol := col
+			if steady and i == mid:
 				if not pk["crit"]:
 					pk["amt"] *= 1.75
 					pk["crit"] = true
 				pierce += 2
-				col = Color(1, 0.9, 0.4)
-				world.fx_ring(position + aim * 14, 14, col, 0.25)
-		var shot := {"pos": position + aim * 14, "vel": aim * prof["speed"], "team": "player", "packet": pk,
-			"pierce": pierce, "splash": prof.get("splash", 0.0), "life": prof.get("life", 1.0), "style": style, "color": col, "radius": r}
-		if rel.size() > 0:
-			# an infused shot flies as a glowing orb and releases the infusion where it lands
-			shot["style"] = "magic"
-			shot["color"] = Infusions.color_of(rel["key"])
-			shot["radius"] = 8.0
-			shot["pierce"] = 0
-			shot["splash"] = 0.0
-			shot["life"] = maxf(0.6, prof.get("life", 1.0))
-			shot["on_impact"] = _release_at.bind(rel)
-		world.spawn_projectile(shot)
+				scol = Color(1, 0.9, 0.4)
+				world.fx_ring(position + aim * 14, 14, scol, 0.25)
+			var shot := {"pos": position + dir * 14, "vel": dir * float(prof["speed"]) * float(stp.get("speed", 1.0)), "team": "player", "packet": pk,
+				"pierce": pierce, "splash": float(prof.get("splash", 0.0)) * float(stp.get("splash", 1.0)), "life": prof.get("life", 1.0), "style": style, "color": scol, "radius": r}
+			if rel.size() > 0 and i == mid:
+				# an infused shot flies as a glowing orb and releases the infusion where it lands
+				shot["style"] = "magic"
+				shot["color"] = Infusions.color_of(rel["key"])
+				shot["radius"] = 8.0
+				shot["pierce"] = 0
+				shot["splash"] = 0.0
+				shot["life"] = maxf(0.6, prof.get("life", 1.0))
+				shot["on_impact"] = _release_at.bind(rel)
+			world.spawn_projectile(shot)
 		swing_t = 0.12
 		swing_dur = 0.12
+
+func _chain_rehit(rng: float, arc: float, mult: float, extra: Dictionary, col: Color) -> void:
+	## the extra strikes of a multi-hit chain step (dagger Flurry).
+	if dead or world == null or not is_inside_tree():
+		return
+	swing_t = 0.1
+	swing_dur = 0.1
+	swing_rev = not swing_rev
+	world.fx_slash(position, aim.angle(), arc, rng, col)
+	_melee_hits(rng, arc, mult, extra.duplicate())
 
 func _release_at(p: Vector2, dir: Vector2, rel: Dictionary) -> void:
 	if is_instance_valid(self) and world != null:
@@ -480,6 +556,7 @@ func _dash_tick(delta: float) -> void:
 func _dodge(cost: float) -> void:
 	var zephyr := Game.has_perk("zephyr")
 	Game.stamina -= cost
+	Game.event("dodge")
 	dodge_t = 0.26 if zephyr else 0.2
 	invuln = 0.36 if zephyr else 0.3
 	dodge_dir = move_dir if move_dir.length() > 0.1 else aim
@@ -508,6 +585,7 @@ func _cast_spell(s: Dictionary, loud: bool = true) -> void:
 	Game.mana -= cost
 	cds[s["id"]] = s["cd"]
 	combat_t = 4.0
+	Game.event("cast", s["id"])
 	if s["school"] in Skills.ELEMENTS:
 		Game.infuse(s["school"])
 	var col: Color = DB.ELEMENT_COLORS[s["elem"]]
@@ -792,6 +870,7 @@ func _quick(i: int) -> void:
 		return
 	if Game.use_item(id):
 		potion_cd = 0.5
+		Game.event("quick", id)
 
 # ------------------------------------------------------------------ interaction
 func _find_target() -> void:
@@ -890,6 +969,7 @@ func _catch_fish() -> void:
 			pick = f
 			break
 	Game.add(pick, 1, true, "🎣 CAUGHT at " + String(fishing["loc"]))
+	Game.event("fish", pick)
 	world.fx_burst(fishing["p"], Color(0.6, 0.85, 1.0), 12, 120)
 	if DB.rarity_of(pick) == "legendary":
 		Game.msg("A legendary catch! The whole Vale will hear of the %s." % DB.iname(pick), Color(1, 0.6, 0.2))
@@ -952,6 +1032,8 @@ func _draw_weapon(bob: float) -> void:
 	var ang := aim.angle()
 	if swing_t > 0 and Game.st["prof"]["kind"] == "melee":
 		var k: float = 1.0 - swing_t / maxf(0.01, swing_dur)
+		if swing_rev:
+			k = 1.0 - k
 		ang = swing_ang - swing_arc / 2 + swing_arc * k
 	if spin_t > 0:
 		ang = draw_t * 30.0

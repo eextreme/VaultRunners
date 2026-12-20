@@ -184,6 +184,19 @@ func on_net_session() -> void:
 	else:
 		start_game(Game.has_save() and windows["net"].use_save)
 
+func follow_invite() -> void:
+	## G: follow a party member into the vault they just opened.
+	if not Net.invite_valid():
+		Game.msg("That party has already left the vault.", K.DIM)
+		Net.invite = {}
+		return
+	if current and current.kind == "vault":
+		Game.msg("Leave this vault first (the arch at the Threshold or the Heart), then press G.", K.DIM)
+		return
+	var inst: String = Net.invite["inst"]
+	Net.invite = {}
+	join_party_vault(inst)
+
 func join_party_vault(inst: String) -> void:
 	var d: Dictionary = Net.instances.get(inst, {})
 	if d.is_empty() or Net.members(inst).is_empty():
@@ -248,6 +261,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				open_window(pair[1], pair[2])
 			get_viewport().set_input_as_handled()
 			return
+	if event.is_action("tracker"):
+		Game.tracker_mode = (Game.tracker_mode + 1) % 3
+		Game.msg(["Quest tracker: full", "Quest tracker: compact", "Quest tracker hidden (L to show)"][Game.tracker_mode], K.DIM)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action("follow") and Net.invite.size() > 0:
+		follow_invite()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action("quicksave") and current and current.kind == "overworld":
 		Game.save_game()
 	elif event.is_action("quicksave"):
@@ -258,6 +280,8 @@ func open_window(wname: String, arg = null) -> void:
 		open_win.visible = false
 	open_win = windows[wname]
 	open_win.open(arg)
+	if Game.in_game:
+		Game.event("window", wname)
 	get_tree().paused = not (Net.online and Game.in_game)
 
 func _close_all() -> void:
@@ -326,6 +350,7 @@ func rest(cost: int) -> void:
 		Game.day += 1
 	Game.time_of_day = 0.27
 	Game.msg("[🛏 RESTED: you wake on day %d, fully restored]" % Game.day, Color(0.7, 0.85, 1))
+	Game.event("rest")
 	Game.save_game()
 
 func on_station(s, _p) -> void:
@@ -364,6 +389,7 @@ func on_station(s, _p) -> void:
 				Game.fox_bound = true
 				_spawn_fox()
 				Game.msg("Sorrel the gate fox bounds after you. She will fetch loot, and grows a tail for every grade you clear.", Color(1, 0.7, 0.4))
+				Game.event("sorrel")
 				current.remove_interactable(s)
 				s.queue_free()
 		"deeps":
@@ -388,6 +414,7 @@ func _find_station(w, t: String):
 
 func enter_mine(depth: int, from_below: bool = false) -> void:
 	mine_depth = depth
+	Game.event("enter_mine", depth)
 	var m = Mine.new()
 	# share a cave with any party member already at this depth
 	var prefix := "m:%d:" % depth
@@ -424,6 +451,8 @@ func enter_vault(v: Dictionary, seed_val: int = -1, join_inst: String = "") -> v
 	if v.get("secret", false):
 		vw.net_meta["v"] = Net.clean(v)
 	enter_world(vw, vw.spawn_point)
+	if join_inst == "":
+		Net.invite_party(vw.net_inst, v["name"])
 
 func leave_vault() -> void:
 	Game.msg("You step back through the arch into the Gate Circle.", Color(0.7, 0.85, 1))

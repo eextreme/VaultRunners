@@ -648,6 +648,7 @@ func describe(id: String, tier: int = -1, mw: bool = false, x: Dictionary = {}) 
 		if s.has("dmg"):
 			var p := weapon_profile(id)
 			lines.append("Damage %d (%s%s) · %.2fs" % [int(s["dmg"]), p["phys"], (" + " + s["elem"]) if s["elem"] != "" else "", p["cd"]])
+			lines.append("Chain: " + load("res://scripts/core/chains.gd").describe(id))
 		if s.has("armor"): lines.append("Armour %d" % int(s["armor"]))
 		if s.has("hp"): lines.append("+%d Health" % int(s["hp"]))
 		if s.has("hpp"): lines.append("+%d%% Health" % int(s["hpp"] * 100))

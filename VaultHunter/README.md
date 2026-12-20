@@ -18,7 +18,7 @@ Up to 8 players can play together. One player hosts (title screen or Esc menu, t
 
 - Every player keeps their own hunter, pack and save.
 - Creatures are shared. Kills give XP and quest credit to everyone in the same map. Loot and gathering are rolled separately for each player.
-- To join a vault someone has opened, use the gate's **⚑ Join** entry. It costs no Keystone.
+- When a party member opens a vault, everyone else gets an invite: press **G** to follow them in. You can also use the gate's **⚑ Join** entry, or pick the same vault at the gate and press **Join**. Following costs no Keystone.
 - Enter opens chat.
 
 To set up beta testers (ZeroTier network, firewall, troubleshooting), see **[BETA_TESTING.md](BETA_TESTING.md)**. To make the zip, run `tools/build_beta.sh` (it needs the Godot 4.7 export templates). Then run `python tools/serve_beta.py` to let testers download it from your PC over ZeroTier.
@@ -29,7 +29,7 @@ To set up beta testers (ZeroTier network, firewall, troubleshooting), see **[BET
 |---|---|
 | WASD | Move |
 | Mouse | Aim |
-| Left click | Attack with your weapon (melee arc, arrows, bolts or magic, by weapon type) |
+| Left click | Attack with your weapon (melee arc, arrows, bolts or magic, by weapon type). Keep attacking to run its attack chain |
 | Right click, Q, E, R, T | Ability slots. Bind any unlocked spell or weapon art to any slot in the Disciplines window (K). Defaults: Weapon Skill, Firebolt, Stone Shard, Water Jet, Gust |
 | Space | Dodge roll (brief invulnerability) |
 | Shift | Sprint |
@@ -43,8 +43,16 @@ To set up beta testers (ZeroTier network, firewall, troubleshooting), see **[BET
 | Esc | Menu |
 | F5 | Save (in the Vale only) |
 | Enter | Chat (co-op) |
+| G | Follow a party member into the vault they just opened (co-op) |
+| L | Quest tracker: full, compact or hidden |
 
 ## What's in it
+
+- **Tutorial for new players**:
+  - **First Steps** teaches the controls one at a time in a panel at the top of the screen: walk, sprint, dodge, attack, cast, infuse, open the pack, gather, hunt, use a quick slot, open the journal. You can skip it from the Journal's Quests tab. Saves from before the tutorial existed skip it automatically.
+  - **Initiate's Tasks** are 10 short side quests, done in any order, each showing one system: befriend Sorrel, take a contract, sell at the market, cook, smelt, bind an ability, fish, enter the Deeps, rest at the inn and temper gear. Each pays Crowns and XP, with a bonus for finishing them all.
+  - **Quest tracker** (right side, L to cycle full / compact / hidden): the Lodge Primer with a checklist for each step (materials, Keystones), the vault you are in, the next Initiate's Task and your contracts, each with a hint for where to go.
+  - A gold **guide arrow** follows the tracked quest (choose it with Track in the Journal's Quests tab). It points to Hesk, the market or the nearest place to gather what you are missing, the Gate Circle, the vault's Heart, and the Heart Arch once the guardian falls.
 
 - **Kindlemark**: a walled town with the Gate Circle and these places:
   - Bryn Tallow's anvil and the Forge Row furnace
@@ -66,6 +74,14 @@ To set up beta testers (ZeroTier network, firewall, troubleshooting), see **[BET
   - craft, smelt, cook, cut and exalt, each tied to the right station
   - Free Forge: a pattern plus an ingot, with an optional trophy or rare drop for a bonus
   - Tempering Hall: upgrades at the data's odds and costs, gem sockets, salvage
+- **Attack chains**: every weapon family strings its basic attacks into a combo that ends in a finisher. Keep attacking within about half a second of each cooldown to continue it. Pips above the quick slots show the chain, and each weapon's tooltip lists it. For example:
+  - Longsword: Slash, Backslash, Lunging Thrust, Crescent Cleave (interrupts)
+  - Greatsword and Crescent: spinning finishers. Greataxe: Skull Splitter (sunders)
+  - Dagger: three stabs, then a lunging two-hit Flurry with +30% crit
+  - Spear and Trident: two thrusts, a wide haft sweep, then a lunging Impale that stuns (the Trident's also soaks)
+  - Hammer and Warhammer: Smash, Upswing, then a stunning ground shockwave
+  - Shortbow: Split Shot (3 arrows). Crossbow: Heavy Bolt. Wand: Arcane Fan. Staff and Bellstaff: Greater Orb or Great Toll
+  - All chains live in `scripts/core/chains.gd` for balancing.
 - **Disciplines**: six skills that level (1 to 30) by being used. Each level adds damage and a school bonus, and levels 5, 10, 15, 20 and 25 unlock spells, weapon arts and passives:
   - **Fire**: Firebolt, Fire Wall, Meteor; Kindling, Wildfire (burning foes explode), Phoenix Heart (cheat death)
   - **Earth** (blunt damage): Stone Shard, Earthen Spikes (root), Quake (stun); Bedrock, Aftershock, Stoneskin

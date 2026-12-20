@@ -71,6 +71,7 @@ func harvest(_player) -> void:
 		return
 	shake = 0.3
 	set_process(true)
+	Game.event("gather", kind)
 	var loc: String = world.location_at(position)
 	match kind:
 		"crate", "chest", "scavenge":
@@ -102,9 +103,8 @@ func harvest(_player) -> void:
 		respawn_t = data.get("respawn", 90.0)
 		if kind in ["crate", "chest", "scavenge"]:
 			world.remove_interactable(self)
-			var c: Vector2i = world.cell_of(position)
-			if world.get_b(c.x, c.y) == 3:
-				world.set_b(c.x, c.y, 0)
+			if solid:
+				world.remove_obstacle(kind, position)
 			if kind != "chest":
 				queue_free()
 				return

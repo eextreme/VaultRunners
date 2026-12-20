@@ -4,9 +4,11 @@ extends Control
 const K = preload("res://scripts/ui/kit.gd")
 const Icons = preload("res://scripts/core/icons.gd")
 const Skills = preload("res://scripts/core/skills.gd")
+const QuestLog = preload("res://scripts/core/quest_log.gd")
 
 var log_box: VBoxContainer
-var quest_lbl: Label
+var tracker_entries: Array = []
+var tracker_t := 0.0
 var lines: Array = []
 var boss = null
 var banner_t := 0.0
@@ -22,9 +24,6 @@ func _ready() -> void:
 	log_box = K.vbox(2)
 	log_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(log_box)
-	quest_lbl = K.label("", 13, K.TEXT, true)
-	quest_lbl.custom_minimum_size.x = 260
-	add_child(quest_lbl)
 	Game.message.connect(_on_msg)
 	Net.chat.connect(_on_chat)
 	chat_edit = LineEdit.new()
@@ -74,11 +73,7 @@ func _on_chat_key(ev: InputEvent) -> void:
 		chat_edit.accept_event()
 
 func _update_quest() -> void:
-	var t := "📜 " + Game.quest_text()
-	for c in Game.contracts:
-		if c["accepted"]:
-			t += "\n📋 " + Game.main.contract_text(c) if Game.main else ""
-	quest_lbl.text = t
+	tracker_t = 0.0  # rebuild on the next frame
 
 func show_banner(t: String, sub: String) -> void:
 	banner_title = t
@@ -98,7 +93,10 @@ func _process(delta: float) -> void:
 	chat_edit.position = Vector2(vs.x - 540, vs.y - 88)
 	if chat_edit.visible and not Game.in_game:
 		close_chat()
-	quest_lbl.position = Vector2(vs.x - 280, 250)
+	tracker_t -= delta
+	if tracker_t <= 0.0 and Game.in_game and Game.player:
+		tracker_t = 0.25
+		tracker_entries = QuestLog.entries()
 	banner_t = max(0.0, banner_t - delta)
 	queue_redraw()
 
@@ -151,6 +149,133 @@ func _draw_party(p: Vector2) -> void:
 		draw_rect(Rect2(p.x, y - 9, 60 * clampf(hk, 0, 1), 5), Color(0.3, 0.85, 0.4))
 		_text(Vector2(p.x + 66, y - 3), t, 12, Color(0.85, 0.92, 1.0))
 		y += 16
+
+
+func _draw_tutorial(vs: Vector2) -> void:
+	var tu = Game.tut
+	tu.flash_t = maxf(0.0, tu.flash_t - get_process_delta_time())
+	var s: Dictionary = tu.current()
+	if s.is_empty():
+		return
+	var w := 560.0
+	var y0 := 92.0 if boss == null else 100.0
+	var r := Rect2(vs.x / 2 - w / 2, y0, w, 74)
+	var pulse: float = tu.flash_t / 1.2
+	draw_rect(r, Color(0.06, 0.05, 0.05, 0.82))
+	draw_rect(r, Color(K.GOLD, 0.55 + 0.45 * pulse), false, 2.0 + 2.0 * pulse)
+	_text(r.position + Vector2(12, 20), "🎓 FIRST STEPS  %d / %d  ·  %s" % [tu.step + 1, tu.STEPS.size(), s["title"]], 14, K.GOLD)
+	_text(r.position + Vector2(w - 12 - font.get_string_size("Skip in Journal (J)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, 18), "Skip in Journal (J)", 11, K.DIM)
+	var line: String = s["text"]
+	# wrap the lesson onto two lines when it is long
+	var lines2: Array = [line]
+	if font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > w - 24:
+		var words := line.split(" ")
+		var a := ""
+		var i := 0
+		while i < words.size() and font.get_string_size(a + words[i] + " ", HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x < w - 24:
+			a += words[i] + " "
+			i += 1
+		lines2 = [a.strip_edges(), " ".join(words.slice(i))]
+	for j in lines2.size():
+		_text(r.position + Vector2(12, 40 + j * 18), lines2[j], 15, Color(1, 0.97, 0.88))
+	var pk: float = tu.progress_k()
+	var pr := Rect2(r.position.x + 12, r.end.y - 9, w - 24, 4)
+	draw_rect(pr, Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(pr.position, Vector2(pr.size.x * pk, pr.size.y)), K.GOLD)
+	var pt: String = tu.progress_text()
+	if pt != "":
+		_text(Vector2(r.end.x - 12 - font.get_string_size(pt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, r.end.y - 14), pt, 12, K.DIM)
+
+func _wrap(t: String, sz: int, w: float) -> Array:
+	var out: Array = []
+	var line := ""
+	for word in t.split(" "):
+		var tryl := word if line == "" else line + " " + word
+		if line != "" and font.get_string_size(tryl, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > w:
+			out.append(line)
+			line = word
+		else:
+			line = tryl
+	if line != "":
+		out.append(line)
+	return out
+
+func _draw_tracker(vs: Vector2) -> void:
+	var mode: int = Game.tracker_mode
+	var x := vs.x - 320.0
+	var y := 250.0
+	var w := 300.0
+	if mode == 2:
+		_text(Vector2(vs.x - 220, y), "L: show quest tracker", 12, K.DIM)
+		return
+	var list: Array = tracker_entries
+	if list.is_empty():
+		return
+	# measure, then draw a backing panel and the entries
+	var rows: Array = []  # [text, size, color, indent]
+	for e in list:
+		var tracked: bool = e["id"] == Game.tracked
+		var head: String = "%s %s%s" % [e["icon"], e["title"], "  ★" if tracked else ""]
+		rows.append([head, 14, K.GOLD if tracked else Color(0.95, 0.85, 0.6), 0.0, e])
+		if String(e["text"]) != "":
+			for l in _wrap(e["text"], 13, w - 22):
+				rows.append([l, 13, Color(1, 0.97, 0.9), 10.0, null])
+		for sb in e["subs"]:
+			var ok: bool = int(sb[1]) >= int(sb[2])
+			rows.append(["%s %s  %d / %d" % ["☑" if ok else "☐", sb[0], sb[1], sb[2]], 13, K.GOOD if ok else Color(0.85, 0.85, 0.8), 14.0, null])
+		if mode == 0 and String(e["hint"]) != "":
+			for l in _wrap(e["hint"], 12, w - 22):
+				rows.append([l, 12, K.DIM, 10.0, null])
+		rows.append(["", 6, Color.WHITE, 0.0, null])
+	var h := 8.0
+	for r in rows:
+		h += float(r[1]) + 4.0
+	h = minf(h + 12.0, vs.y - y - 200.0)
+	draw_rect(Rect2(x - 8, y - 6, w + 12, h), Color(0.05, 0.04, 0.04, 0.55))
+	var yy := y + 10
+	for r in rows:
+		if yy > y + h - 26:
+			_text(Vector2(x, yy), "…", 13, K.DIM)
+			break
+		if r[4] != null and r[4]["id"] == Game.tracked:
+			draw_rect(Rect2(x - 8, yy - 14, 3, 17), K.GOLD)
+		_text(Vector2(x + r[3], yy), r[0], r[1], r[2])
+		yy += float(r[1]) + 4.0
+	_text(Vector2(x, yy + 4), "L: %s · track in Journal (J)" % ("compact" if mode == 0 else "hide"), 11, Color(K.DIM, 0.8))
+
+func _draw_guide() -> void:
+	var w = Game.world
+	if w == null or Game.player.dead:
+		return
+	var g: Dictionary = QuestLog.guide_for(Game.tracked, tracker_entries)
+	if g.is_empty():
+		return
+	var gpos: Vector2 = g["pos"]
+	var dist: float = Game.player.position.distance_to(gpos)
+	if dist < 70.0:
+		return
+	var pp: Vector2 = Game.player.get_global_transform_with_canvas().origin
+	var tp: Vector2 = w.ent.get_global_transform_with_canvas() * gpos
+	var vs := get_viewport_rect().size
+	var col := Color(1, 0.85, 0.35, 0.9)
+	var bob := sin(Time.get_ticks_msec() / 180.0) * 4.0
+	var label: String = g["label"]
+	if Rect2(Vector2(40, 40), vs - Vector2(80, 80)).has_point(tp):
+		# on screen: a bobbing marker over the place itself
+		var m := tp + Vector2(0, -58 + bob)
+		draw_colored_polygon(PackedVector2Array([m + Vector2(-9, -12), m + Vector2(9, -12), m]), col)
+		draw_polyline(PackedVector2Array([m + Vector2(-9, -12), m + Vector2(9, -12), m, m + Vector2(-9, -12)]), Color(0, 0, 0, 0.8), 2.0)
+		_text(m + Vector2(0, -18), label, 12, col, true)
+		return
+	# off screen: an arrow circling the hunter
+	var d := (tp - pp).normalized()
+	var c := pp + d * (74.0 + bob)
+	var n := Vector2(-d.y, d.x)
+	var tri := PackedVector2Array([c + d * 14, c - d * 6 + n * 9, c - d * 6 - n * 9])
+	draw_colored_polygon(tri, col)
+	tri.append(tri[0])
+	draw_polyline(tri, Color(0, 0, 0, 0.8), 2.0)
+	_text(c + d * 30 + Vector2(0, 4), "%s %dm" % [label, int(dist / 32.0)], 12, col, true)
 
 func _draw() -> void:
 	if not Game.in_game or Game.player == null:
@@ -255,6 +380,24 @@ func _draw() -> void:
 		else:
 			it = "Imbued: %s" % String(inf.back()).capitalize()
 		_text(Vector2(ix + 72, iy + 5), it + "  (%ds)" % ceili(Game.infusion_t), 13, Color(1, 0.92, 0.6) if rec.size() > 0 else K.DIM)
+	# attack chain: pips for each step while a chain is live
+	var pl = Game.player
+	if pl.chain_t > 0.0 and pl.last_chain.size() > 0:
+		var lc: Dictionary = pl.last_chain
+		var ca := clampf(pl.chain_t / 0.35, 0.0, 1.0)
+		var cxp := qx
+		var cyp := qy - 16
+		for k in int(lc["size"]):
+			var done: bool = k < pl.chain_step or (lc["fin"] and k <= int(lc["step"]))
+			var cpt := Vector2(cxp + 6 + k * 16, cyp)
+			var pc := Color(1, 0.85, 0.4, ca) if done else Color(0.5, 0.45, 0.4, 0.7 * ca)
+			if k == int(lc["size"]) - 1:
+				draw_colored_polygon(PackedVector2Array([cpt + Vector2(0, -6), cpt + Vector2(6, 0), cpt + Vector2(0, 6), cpt + Vector2(-6, 0)]), pc)
+			else:
+				draw_circle(cpt, 5, pc)
+		var nxt: Array = load("res://scripts/core/chains.gd").chain_of(Game.st["weapon_id"])
+		var ct := "%s" % lc["name"] if lc["fin"] else "%s › %s" % [lc["name"], nxt[clampi(pl.chain_step, 0, nxt.size() - 1)]["name"]]
+		_text(Vector2(cxp + 6 + int(lc["size"]) * 16, cyp + 5), ct, 13, Color(1, 0.9, 0.65, ca) if lc["fin"] else Color(0.9, 0.88, 0.8, ca))
 	if Game.player.momentum > 0:
 		_text(Vector2(bx + 200, by - 10), "Momentum +%d%%" % (Game.player.momentum * 3), 13, Skills.color("melee"))
 	# discipline training bar (shows for a few seconds after a discipline gains XP)
@@ -315,6 +458,20 @@ func _draw() -> void:
 		draw_circle(mr.get_center(), 4, Color(0, 0, 0))
 		draw_circle(mr.get_center(), 3, Color(1, 0.9, 0.3))
 		_text(Vector2(mr.position.x, mr.end.y + 16), "M: map  J: journal  C: craft  I: pack", 11, K.DIM)
+	# ---- co-op invite
+	if Net.invite_valid():
+		var iv: Dictionary = Net.invite
+		var invy := 92.0 + (84.0 if not Game.tut.steps_done() else 0.0)
+		var it := "⚑ %s opened the %s  ·  press G to follow (%ds)" % [iv["from"], iv["name"], ceili(iv["t"])]
+		var iw := font.get_string_size(it, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 28
+		var ir := Rect2(vs.x / 2 - iw / 2, invy, iw, 28)
+		draw_rect(ir, Color(0.04, 0.08, 0.12, 0.85))
+		draw_rect(ir, Color(0.55, 0.85, 1.0, 0.8), false, 2)
+		_text(Vector2(vs.x / 2, invy + 19), it, 15, Color(0.7, 0.92, 1.0), true)
+	# ---- tutorial, quest tracker, guide arrow
+	_draw_tutorial(vs)
+	_draw_tracker(vs)
+	_draw_guide()
 	# ---- party
 	if Net.online:
 		_draw_party(Vector2(20, maxf(yb + 10, 130)))

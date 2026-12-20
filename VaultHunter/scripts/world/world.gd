@@ -15,7 +15,23 @@ const AOE = preload("res://scripts/entities/aoe.gd")
 var W := 100
 var H := 100
 var terrain := PackedByteArray()
-var block := PackedByteArray() # 0 free, 1 wall (blocks everything), 2 water (blocks walking), 3 object (blocks walking)
+var block := PackedByteArray() # 0 free, 1 wall (blocks everything), 2 water (blocks walking), 3 object (its footprint blocks walking)
+var obstacles: Dictionary = {} # cell index -> [Rect2] footprints (world px) of solid props touching that cell
+
+## Walk-blocking footprint of each solid prop, relative to its anchor (the base of the sprite). Only the
+## trunk or base blocks, so hunters can pass behind a canopy or the top of a statue. Unlisted types block
+## a tile-sized square.
+const FOOTPRINTS = {
+	"tree": Rect2(-6, -6, 12, 9), "pine": Rect2(-5, -5, 11, 8), "deadtree": Rect2(-4, -5, 7, 8),
+	"rock": Rect2(-11, -9, 22, 10), "ruin": Rect2(-9, -8, 18, 11), "boulder": Rect2(-12, -9, 25, 12),
+	"coal": Rect2(-12, -9, 25, 12), "copper": Rect2(-12, -9, 25, 12), "iron": Rect2(-12, -9, 25, 12), "ore": Rect2(-12, -9, 25, 12),
+	"crate": Rect2(-11, -9, 22, 11), "chest": Rect2(-14, -9, 28, 11), "kiln": Rect2(-17, -12, 34, 14),
+	"statue": Rect2(-13, -9, 26, 11), "pillar": Rect2(-12, -9, 24, 12), "stalagmite": Rect2(-7, -6, 14, 8),
+	"crystal": Rect2(-6, -6, 14, 7), "brazier": Rect2(-6, -6, 12, 7), "lamp": Rect2(-4, -4, 7, 5),
+	"torch": Rect2(-3, -4, 5, 5), "barrel": Rect2(-7, -7, 14, 8), "grave": Rect2(-7, -6, 13, 7),
+	"sign": Rect2(-3, -4, 6, 5), "stall": Rect2(-32, -16, 62, 18), "cart": Rect2(-19, -12, 37, 15),
+	"tent": Rect2(-21, -12, 42, 14), "well": Rect2(-19, -16, 37, 19), "gate_arch": Rect2(-18, -8, 35, 9),
+}
 var region := PackedByteArray()
 var region_names: Array = []
 var region_centers: Array = []
@@ -111,9 +127,65 @@ func blocked_px(p: Vector2, proj: bool = false) -> bool:
 func circle_free(p: Vector2, r: float) -> bool:
 	var k := r * 0.8
 	for o in [Vector2(-k, -k), Vector2(k, -k), Vector2(-k, k), Vector2(k, k), Vector2(0, r), Vector2(0, -r), Vector2(r, 0), Vector2(-r, 0)]:
-		if blocked_px(p + o):
+		var q: Vector2 = p + o
+		var x := int(floor(q.x / TILE))
+		var y := int(floor(q.y / TILE))
+		if not inb(x, y):
 			return false
+		var b := block[y * W + x]
+		if b == 1 or b == 2:
+			return false
+	if obstacles.is_empty():
+		return true
+	# solid props: test the circle against each footprint near it
+	var c := cell_of(p)
+	var span := int(ceil(r / TILE)) + 1
+	var r2 := r * r
+	for yy in range(c.y - span, c.y + span + 1):
+		for xx in range(c.x - span, c.x + span + 1):
+			if not inb(xx, yy):
+				continue
+			var list = obstacles.get(yy * W + xx)
+			if list == null:
+				continue
+			for rect: Rect2 in list:
+				var cx := clampf(p.x, rect.position.x, rect.end.x)
+				var cy := clampf(p.y, rect.position.y, rect.end.y)
+				if (p.x - cx) * (p.x - cx) + (p.y - cy) * (p.y - cy) < r2:
+					return false
 	return true
+
+func add_obstacle(type: String, p: Vector2) -> void:
+	## registers a solid prop's footprint and marks the cells it covers as objects (for spawning and the minimap).
+	var rect: Rect2 = FOOTPRINTS.get(type, Rect2(-14, -14, 28, 28))
+	rect.position += p
+	var a := cell_of(rect.position)
+	var b := cell_of(rect.end)
+	for y in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			if not inb(x, y) or block[y * W + x] == 1 or block[y * W + x] == 2:
+				continue
+			var i := y * W + x
+			if not obstacles.has(i):
+				obstacles[i] = []
+			obstacles[i].append(rect)
+			block[i] = 3
+
+func remove_obstacle(type: String, p: Vector2) -> void:
+	var rect: Rect2 = FOOTPRINTS.get(type, Rect2(-14, -14, 28, 28))
+	rect.position += p
+	var a := cell_of(rect.position)
+	var b := cell_of(rect.end)
+	for y in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			var i := y * W + x
+			if not inb(x, y) or not obstacles.has(i):
+				continue
+			obstacles[i].erase(rect)
+			if obstacles[i].is_empty():
+				obstacles.erase(i)
+				if block[i] == 3:
+					block[i] = 0
 
 func move_circle(pos: Vector2, d: Vector2, r: float) -> Vector2:
 	var p := pos
@@ -280,8 +352,8 @@ func add_decor(type: String, p: Vector2, solid: bool = false, data: Dictionary =
 	ent.add_child(d)
 	if solid:
 		var c := cell_of(p)
-		if get_b(c.x, c.y) == 0:
-			set_b(c.x, c.y, 3)
+		if get_b(c.x, c.y) in [0, 3]:
+			add_obstacle(type, p)
 	return d
 
 func add_gather(kind_name: String, item_id: String, p: Vector2, data: Dictionary = {}) -> Node2D:
@@ -295,8 +367,8 @@ func add_gather(kind_name: String, item_id: String, p: Vector2, data: Dictionary
 	interactables.append(g)
 	var c := cell_of(p)
 	var solid: bool = GatherNode.KINDS.get(kind_name, {}).get("solid", true)
-	if solid and get_b(c.x, c.y) == 0:
-		set_b(c.x, c.y, 3)
+	if solid and get_b(c.x, c.y) in [0, 3]:
+		add_obstacle(kind_name, p)
 	return g
 
 func remove_interactable(n: Node) -> void:

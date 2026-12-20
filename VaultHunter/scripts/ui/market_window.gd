@@ -101,6 +101,7 @@ func _sell(id: String, n: int) -> void:
 		var v := DB.sell_value(id) * n
 		Game.crowns += v
 		Game.msg("[💰 SOLD: %dx %s for %d Crowns]" % [n, DB.iname(id), v], Color(1, 0.85, 0.4))
+		Game.event("sell", id)
 	refresh()
 
 func _sell_gear(uid: int) -> void:
@@ -111,5 +112,6 @@ func _sell_gear(uid: int) -> void:
 	Game.remove_gear(uid)
 	Game.crowns += v
 	Game.msg("[💰 SOLD: %s for %d Crowns]" % [DB.gear_display_name(g["id"], g["tier"], g["mw"], g.get("x", {})), v], Color(1, 0.85, 0.4))
+	Game.event("sell", g["id"])
 	sel = {}
 	refresh()

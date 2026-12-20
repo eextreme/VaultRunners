@@ -45,6 +45,8 @@ var _was_auth := false
 var _disc: PacketPeerUDP = null      # host: answers discovery pings
 var _probe: PacketPeerUDP = null     # client: looks for hosts
 var found: Dictionary = {}           # "ip:port" -> {"name", "players", "ip", "port", "t"}
+var invite: Dictionary = {}          # a party member opened a vault: {"inst", "name", "from", "t"}
+const INVITE_TIME := 90.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -125,6 +127,7 @@ func leave() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	peers = {}
 	instances = {}
+	invite = {}
 	my_inst = ""
 	for id in avatars.keys():
 		_drop_avatar(id)
@@ -313,6 +316,29 @@ func find_instance(prefix: String) -> String:
 			return k
 	return ""
 
+func invite_party(inst: String, vname: String) -> void:
+	## we just opened a vault: invite everyone else in the session to follow us in, free.
+	if not online:
+		return
+	for id in peers:
+		if int(id) != my_id():
+			_invite_in.rpc_id(int(id), inst, vname, my_name)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _invite_in(inst: String, vname: String, from: String) -> void:
+	if inst == my_inst:
+		return
+	invite = {"inst": inst, "name": vname, "from": from, "t": INVITE_TIME}
+	var in_vault: bool = Game.world != null and Game.world.kind == "vault"
+	if in_vault:
+		Game.msg("[⚑ %s opened the %s. Leave your vault, then press G to follow (or ⚑ Join at the Gate Circle).]" % [from, vname], Color(0.55, 0.85, 1.0))
+	else:
+		Game.msg("[⚑ %s opened the %s gate. Press G to follow them in, no Keystone needed.]" % [from, vname], Color(0.55, 0.85, 1.0))
+	peers_changed.emit()
+
+func invite_valid() -> bool:
+	return online and invite.size() > 0 and invite["t"] > 0 and members(invite["inst"]).size() > 0 and invite["inst"] != my_inst
+
 func party_vaults() -> Array:
 	var out: Array = []
 	for k in instances:
@@ -446,6 +472,11 @@ func _process(delta: float) -> void:
 	_poll_discovery()
 	if not online:
 		return
+	if invite.size() > 0:
+		invite["t"] -= delta
+		# the opener's arrival reaches the host a moment after their invite reaches us, so allow a grace period
+		if invite["t"] <= 0 or (invite["t"] < INVITE_TIME - 8.0 and members(invite["inst"]).is_empty()):
+			invite = {}
 	_av_t -= delta
 	if _av_t <= 0:
 		_av_t = AV_RATE

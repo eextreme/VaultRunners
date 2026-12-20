@@ -55,6 +55,7 @@ class LodgeWin extends "res://scripts/ui/win.gd":
 		con_box.add_child(rr)
 	func _accept(i: int) -> void:
 		Game.contracts[i]["accepted"] = true
+		Game.event("contract", i)
 		Game.quest_changed.emit()
 		refresh()
 	func _turn_in(i: int) -> void:
