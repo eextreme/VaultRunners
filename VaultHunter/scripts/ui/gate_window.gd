@@ -93,6 +93,15 @@ func refresh() -> void:
 	title_lbl.text = ("Vault Hunter's Journal" if readonly else "The Gate Circle") + " · Rank: %s · %d / 40 Vaults cleared" % [Game.rank_name(), _cleared_count()]
 	list.clear()
 	var sel_i := -1
+	if Net.online and not readonly:
+		# co-op: vaults your party already opened. Joining costs no Keystone.
+		for pv in Net.party_vaults():
+			var m: Dictionary = pv["meta"]
+			var kid: String = DB.vault_by_id.get(m.get("vid", ""), {}).get("keystone_id", "deep_keystone")
+			var pi := K.add_item(list, "⚑ Join %s · %s (%d inside)" % [m.get("owner", "party"), m.get("name", "Vault"), pv["count"]], kid, int(m.get("band", 1)), "party:" + pv["inst"])
+			list.set_item_custom_fg_color(pi, Color(0.55, 0.85, 1.0))
+			if sel == "party:" + pv["inst"]:
+				sel_i = pi
 	for v in DB.vaults:
 		var has_key := Game.count(v["keystone_id"]) > 0
 		var done: int = Game.cleared.get(v["id"], 0)
@@ -146,6 +155,22 @@ func _on_best(i: int) -> void:
 
 func _detail() -> void:
 	K.clear(detail)
+	if sel.begins_with("party:"):
+		var inst := sel.substr(6)
+		var d: Dictionary = Net.instances.get(inst, {})
+		if d.is_empty():
+			detail.add_child(K.label("That party has left the vault.", 14, K.DIM, true))
+			return
+		var m: Dictionary = d["meta"]
+		var who: Array = []
+		for id in d["members"]:
+			who.append(Net.peer_name(int(id)))
+		detail.add_child(K.label(String(m.get("name", "Vault")), 20, Color(0.55, 0.85, 1.0)))
+		detail.add_child(K.label("Your party is inside: " + ", ".join(who), 14, K.TEXT, true))
+		detail.add_child(K.label("Step through after them. Their Keystone holds the arch open, so this costs you nothing. Creatures already slain stay slain; the guardian's trophy goes to everyone who is there when it falls.", 13, K.DIM, true))
+		if not readonly:
+			detail.add_child(K.button("Join them", _join_party.bind(inst), 220))
+		return
 	if sel == "":
 		detail.add_child(K.label("Choose a Vault. Each opens only to its own Keystone, which you forge yourself: 1 Blank Keystone plus the Vault's own material.\n\nBands 7-10 are the Outer Ring: their black arches wake at Voidmark rank.", 14, K.DIM, true))
 		return
@@ -203,6 +228,10 @@ func _detail() -> void:
 func _craft_key(rid: String) -> void:
 	Game.craft(rid)
 	refresh()
+
+func _join_party(inst: String) -> void:
+	visible = false
+	main.join_party_vault(inst)
 
 func _open_gate(vid: String) -> void:
 	var v: Dictionary = DB.vault_by_id[vid]

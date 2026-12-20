@@ -210,6 +210,7 @@ func _fill_room(i: int) -> void:
 				add_gather("chest", "", center_of(r["c"]), {"loot": [[v["uncommon_id"], 1, 3, 1.0], [v["shard_id"], 1, 2, 0.8], [v["elite_id"], 1, 1, 0.3]], "crowns": [cr[1] * 3, cr[1] * 6]})
 		"heart":
 			var gcfg := Spawns.guardian(v, hi)
+			gcfg["guardian"] = true
 			guardian = spawn_enemy(gcfg, center_of(r["c"]) + Vector2(0, -60))
 			guardian.home = guardian.position
 			for k in 2:
@@ -231,6 +232,13 @@ func on_enter(_player: Node2D) -> void:
 func ambient_color() -> Color:
 	var a: Color = v["theme"]["accent"]
 	return Color(0.5, 0.48, 0.55).lerp(a, 0.08)
+
+func net_clear_refs() -> void:
+	guardian = null
+
+func net_adopt(e) -> void:
+	if e.cfg.get("guardian", false):
+		guardian = e
 
 func on_enemy_killed(e: Node2D) -> void:
 	if e == guardian and not guardian_dead:

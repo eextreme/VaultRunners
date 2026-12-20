@@ -79,7 +79,7 @@ func _process(delta: float) -> void:
 					queue_free()
 					return
 				pierce -= 1
-	else:
+	elif team == "enemy":
 		var pl = Game.player
 		if pl and not pl.dead and pl.position.distance_to(position) < radius + pl.radius:
 			pl.take_hit(dmg, level)

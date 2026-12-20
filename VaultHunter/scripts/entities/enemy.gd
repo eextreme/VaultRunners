@@ -58,6 +58,15 @@ var death_t := 0.0
 var show_hp_t := 0.0
 var dot_tick := 0.0
 var hurt_timer := 0.0
+# co-op: see scripts/net/net.gd
+var net_id := 0
+var net_puppet := false   # true when another hunter's game runs this creature
+var net_pos := Vector2.ZERO
+var last_hitter := 0      # peer id of whoever hit it last (for kill credit)
+var tgt = null            # the hunter it is after: the local one or a remote avatar
+
+const SNAP_N := 10
+const NET_PERKS := ["undertow", "aftershock", "executioner", "kindling", "huntersmark"]
 
 func configure(c: Dictionary) -> void:
 	cfg = c
@@ -96,7 +105,11 @@ func _process(delta: float) -> void:
 		if death_t > 0.35:
 			queue_free()
 		return
-	var pl = Game.player
+	if net_puppet:
+		_puppet_tick(delta)
+		return
+	var pl = _pick_target()
+	tgt = pl
 	if pl == null:
 		return
 	var to_pl: Vector2 = pl.position - position
@@ -146,6 +159,19 @@ func _process(delta: float) -> void:
 	_separate(delta)
 	queue_redraw()
 
+func _pick_target():
+	## the nearest hunter still standing: this game's own, or another player's avatar.
+	var best = Game.player
+	if not Net.online or world == null:
+		return best
+	var bd := INF if (best == null or best.dead) else position.distance_to(best.position)
+	for av in Net.targets_in(world):
+		var d := position.distance_to(av.position)
+		if d < bd:
+			bd = d
+			best = av
+	return best
+
 func _tick_dots(delta: float) -> void:
 	if burn <= 0 and poison <= 0:
 		return
@@ -163,7 +189,10 @@ func _tick_dots(delta: float) -> void:
 			d += poison_dps * 0.5
 		if d > 0:
 			hp -= d
-			world.fx_text(position + Vector2(0, -radius - 8), str(int(d)), Color(1, 0.6, 0.2) if burn > 0 else Color(0.5, 1, 0.3), 12)
+			var dc := Color(1, 0.6, 0.2) if burn > 0 else Color(0.5, 1, 0.3)
+			world.fx_text(position + Vector2(0, -radius - 8), str(int(d)), dc, 12)
+			if Net.online:
+				Net.send_event("hit", net_id, [str(int(d)), dc, 12, "", hp, false])
 			if hp <= 0:
 				_die()
 
@@ -216,7 +245,7 @@ func _fight(delta: float, to_pl: Vector2, dist: float, slow: float) -> void:
 		"lunge":
 			st_t -= delta
 			_move(lunge * slow, delta)
-			var pl = Game.player
+			var pl = tgt
 			if not hit_done and position.distance_to(pl.position) < radius + pl.radius + 6:
 				hit_done = true
 				pl.take_hit(dmg, level)
@@ -234,13 +263,13 @@ func _fight(delta: float, to_pl: Vector2, dist: float, slow: float) -> void:
 	match arch:
 		"ranged", "caster":
 			var want := 210.0
-			if dist > want + 40 or not world.line_clear(position, Game.player.position):
+			if dist > want + 40 or not world.line_clear(position, tgt.position):
 				_move(dir * speed * slow, delta)
 			elif dist < want - 60:
 				_move(-dir * speed * slow * 0.8, delta)
 			else:
 				_move(dir.orthogonal() * speed * 0.4 * slow * (1.0 if int(anim) % 4 < 2 else -1.0), delta)
-			if atk_cd <= 0 and dist < 360 and world.line_clear(position, Game.player.position):
+			if atk_cd <= 0 and dist < 360 and world.line_clear(position, tgt.position):
 				_start_windup(0.45 if arch == "ranged" else 0.6)
 		"tank":
 			if dist > radius + 40:
@@ -256,7 +285,7 @@ func _fight(delta: float, to_pl: Vector2, dist: float, slow: float) -> void:
 				face = dir
 				_start_windup(0.6)
 		_:
-			if dist > radius + Game.player.radius + 18:
+			if dist > radius + tgt.radius + 18:
 				_move(dir * speed * slow, delta)
 			if atk_cd <= 0 and dist < radius + 50:
 				_start_windup(0.42 if arch == "melee" else 0.3)
@@ -281,15 +310,7 @@ func _release(dir: Vector2) -> void:
 			state = "recover"
 			st_t = 0.3
 		"tank":
-			var a = AOE.new()
-			a.world = world
-			a.position = position
-			a.radius = 78.0
-			a.delay = 0.01
-			a.dmg = dmg
-			a.level = level
-			a.color = col
-			world.fxl.add_child(a)
+			world.enemy_aoe({"pos": position, "radius": 78.0, "delay": 0.01, "dmg": dmg, "level": level, "color": col})
 			atk_cd = randf_range(1.8, 2.4)
 			state = "recover"
 			st_t = 0.5
@@ -320,9 +341,9 @@ func _boss_ai(delta: float, to_pl: Vector2, dist: float, slow: float) -> void:
 		elif dist < 60:
 			_move(-dir * speed * 0.5, delta)
 		# contact damage
-		if dist < radius + Game.player.radius and atk_cd < 0.5:
-			Game.player.take_hit(dmg * 0.6, level)
-			Game.player.knock(dir * 300)
+		if dist < radius + tgt.radius and atk_cd < 0.5:
+			tgt.take_hit(dmg * 0.6, level)
+			tgt.knock(dir * 300)
 		if atk_cd <= 0:
 			var pool := patterns.duplicate()
 			if phase == 2 and cfg.has("phase2"):
@@ -340,15 +361,7 @@ func _pattern_end(cd: float) -> void:
 	atk_cd = cd * (0.75 if phase == 2 else 1.0)
 
 func _aoe(p: Vector2, r: float, delay: float, d_mult: float = 1.0) -> void:
-	var a = AOE.new()
-	a.world = world
-	a.position = p
-	a.radius = r
-	a.delay = delay
-	a.dmg = dmg * d_mult
-	a.level = level
-	a.color = Color(1, 0.25, 0.2).lerp(col, 0.3)
-	world.fxl.add_child(a)
+	world.enemy_aoe({"pos": p, "radius": r, "delay": delay, "dmg": dmg * d_mult, "level": level, "color": Color(1, 0.25, 0.2).lerp(col, 0.3)})
 
 func _pattern_start(p: String, dir: Vector2) -> void:
 	match p:
@@ -356,20 +369,11 @@ func _pattern_start(p: String, dir: Vector2) -> void:
 			_aoe(position, 120.0, 0.9, 1.3)
 		"charge":
 			pat_data["dir"] = dir
-			var a = AOE.new()
-			a.world = world
-			a.position = position
-			a.is_line = true
-			a.line_to = dir * 380
-			a.width = radius * 2
-			a.delay = 0.75
-			a.dmg = 0.0
-			a.color = Color(1, 0.3, 0.2)
-			world.fxl.add_child(a)
+			world.enemy_aoe({"pos": position, "is_line": true, "line_to": dir * 380, "width": radius * 2, "delay": 0.75, "dmg": 0.0, "level": level, "color": Color(1, 0.3, 0.2)})
 		"rain":
 			for i in 5 + phase:
 				var off := Vector2(randf_range(-110, 110), randf_range(-110, 110)) if i > 0 else Vector2.ZERO
-				_aoe(Game.player.position + off, 54.0, 0.9 + i * 0.12, 0.9)
+				_aoe(tgt.position + off, 54.0, 0.9 + i * 0.12, 0.9)
 		"summon":
 			if cfg.has("minion"):
 				var count := 2 + phase
@@ -408,10 +412,10 @@ func _pattern_tick(p: String, delta: float, dir: Vector2, dist: float) -> void:
 			if t > 0.75 and t < 1.6:
 				var d: Vector2 = pat_data["dir"]
 				_move(d * 480.0, delta)
-				if position.distance_to(Game.player.position) < radius + Game.player.radius + 4 and not pat_data.has("hit"):
+				if position.distance_to(tgt.position) < radius + tgt.radius + 4 and not pat_data.has("hit"):
 					pat_data["hit"] = true
-					Game.player.take_hit(dmg * 1.4, level)
-					Game.player.knock(d * 420)
+					tgt.take_hit(dmg * 1.4, level)
+					tgt.knock(d * 420)
 			elif t >= 1.6:
 				_pattern_end(1.2)
 		"rain":
@@ -439,9 +443,20 @@ func _status_k() -> float:
 	## how long crowd control lasts on this creature.
 	return 0.35 if boss else (0.7 if elite else 1.0)
 
+func _perk(packet: Dictionary, id: String) -> bool:
+	## perks belong to whoever landed the hit, which may be another player.
+	if packet.has("perks"):
+		return id in packet["perks"]
+	return Game.has_perk(id)
+
 func take_hit(packet: Dictionary, dir: Vector2) -> void:
 	if dead:
 		return
+	if net_puppet:
+		_puppet_hit(packet, dir)
+		return
+	var remote: int = int(packet.get("remote", 0))
+	last_hitter = remote if remote != 0 else Net.my_id()
 	var amt: float = packet.get("amt", 1.0)
 	var phys: String = packet.get("phys", "slash")
 	var elem: String = packet.get("elem", "")
@@ -455,13 +470,13 @@ func take_hit(packet: Dictionary, dir: Vector2) -> void:
 	# --- status and passive modifiers
 	if mark > 0:
 		amt *= 1.2
-	if soak > 0 and Game.has_perk("undertow"):
+	if soak > 0 and _perk(packet, "undertow"):
 		amt *= 1.15
 	if sunder > 0 and school in ["melee", "ranged"]:
 		amt *= 1.2
-	if school == "earth" and (stun > 0 or root > 0) and Game.has_perk("aftershock"):
+	if school == "earth" and (stun > 0 or root > 0) and _perk(packet, "aftershock"):
 		amt *= 1.5
-	if school == "melee" and hp < max_hp * 0.25 and Game.has_perk("executioner"):
+	if school == "melee" and hp < max_hp * 0.25 and _perk(packet, "executioner"):
 		amt *= 2.0
 	# --- elemental combos
 	var combo := ""
@@ -528,15 +543,18 @@ func take_hit(packet: Dictionary, dir: Vector2) -> void:
 		c = Color(1, 0.85, 0.2)
 	if se != "":
 		c = DB.ELEMENT_COLORS.get(se, c)
-	world.fx_text(position + Vector2(randf_range(-8, 8), -radius - 10), str(int(total)) + ("!" if crit else "") + tag, c, 18 if crit else 15)
+	var htxt := str(int(total)) + ("!" if crit else "") + tag
+	world.fx_text(position + Vector2(randf_range(-8, 8), -radius - 10), htxt, c, 18 if crit else 15)
 	if combo != "":
 		world.fx_text(position + Vector2(0, -radius - 30), combo.to_upper() + "!", Color(1, 0.95, 0.6), 14)
+	if Net.online:
+		Net.send_event("hit", net_id, [htxt, c, 18 if crit else 15, combo, hp, true])
 	world.fx_burst(position, DB.ELEMENT_COLORS.get(se if se != "" else phys, Color.WHITE), 5, 120, 0.3)
 	world.fx_anim(position + Vector2(randf_range(-6, 6), -radius * 0.4), "vfx/hit", DB.ELEMENT_COLORS.get(se if se != "" else phys, Color.WHITE), clampf(radius / 14.0, 0.8, 2.0))
 	# --- status effects
 	match se:
 		"fire":
-			var kind := Game.has_perk("kindling")
+			var kind := _perk(packet, "kindling")
 			burn = 4.5 if kind else 3.0
 			burn_dps = max(burn_dps * 0.5, total * 0.12 * (1.25 if kind else 1.0) * (1.5 if magma else 1.0))
 		"frost":
@@ -582,10 +600,10 @@ func take_hit(packet: Dictionary, dir: Vector2) -> void:
 		st_t = 0.5
 		atk_cd = maxf(atk_cd, 0.6)
 		world.fx_text(position + Vector2(0, -radius - 22), "Interrupted", Color(0.7, 1, 0.85), 12)
-	if crit and school == "ranged" and Game.has_perk("huntersmark"):
+	if crit and school == "ranged" and _perk(packet, "huntersmark"):
 		mark = 5.0
-	# --- use-based training
-	if school != "":
+	# --- use-based training (a remote hunter trains in their own game)
+	if school != "" and remote == 0:
 		last_school = school
 		Game.train(school, (1.5 + 0.3 * level) * float(packet.get("xpk", 1.0)) * (0.3 if passive else 1.0))
 	if steam:
@@ -593,7 +611,10 @@ func take_hit(packet: Dictionary, dir: Vector2) -> void:
 		world.fx_ring(position, 85, Color(0.9, 0.95, 1.0), 0.35)
 		for o in world.enemies_near(position, 85):
 			if o != self:
-				o.take_hit({"amt": total * 0.6, "phys": "fire", "pure": true, "combo": true, "kb": 80}, (o.position - position).normalized())
+				var sp := {"amt": total * 0.6, "phys": "fire", "pure": true, "combo": true, "kb": 80}
+				if remote != 0:
+					sp["remote"] = remote
+				o.take_hit(sp, (o.position - position).normalized())
 	if hp <= 0:
 		_die()
 
@@ -610,10 +631,24 @@ func _die() -> void:
 		world.fx_ring(position, 140, Color(1, 0.3, 0.3), 0.7)
 		cur_pattern = ""
 		atk_cd = 1.0
+		if Net.online:
+			Net.send_event("rise", net_id, [ename, hp, dmg])
+		return
+	if Net.online:
+		Net.send_event("die", net_id, last_hitter)
+	_finish_death(last_hitter == 0 or last_hitter == Net.my_id())
+
+func _finish_death(mine: bool) -> void:
+	## every hunter in the instance gets the kill: XP, quest credit and their own loot roll.
+	if dead:
 		return
 	dead = true
 	world.enemies.erase(self)
-	_on_death_perks()
+	world.net_forget(self)
+	if mine:
+		_on_death_perks()
+	elif last_school != "":
+		Game.train(last_school, float(cfg.get("xp", 10)) * (0.15 if passive else 0.5))
 	Game.event("kill", cfg["name"])
 	Game.seen_creatures[cfg["name"]] = {"weak": weak, "resist": resist, "vault": cfg.get("vault", "")}
 	Game.gain_xp(int(cfg["xp"]))
@@ -655,6 +690,112 @@ func _drop_loot() -> void:
 		var c := randi_range(cr[0], cr[1])
 		if c > 0:
 			world.spawn_pickup("", 0, position, c)
+
+# ------------------------------------------------------------------ co-op
+func _my_perks() -> Array:
+	var out: Array = []
+	for p in NET_PERKS:
+		if Game.has_perk(p):
+			out.append(p)
+	return out
+
+func _puppet_hit(packet: Dictionary, dir: Vector2) -> void:
+	## hit locally but run elsewhere: send the hit to the authority and train here.
+	var pk := packet.duplicate()
+	pk["perks"] = _my_perks()
+	Net.send_hit(net_id, pk, dir)
+	flash = 0.12
+	show_hp_t = 4.0
+	var school: String = packet.get("school", "")
+	if school != "":
+		last_school = school
+		Game.train(school, (1.5 + 0.3 * level) * float(packet.get("xpk", 1.0)) * (0.3 if passive else 1.0))
+
+func _puppet_tick(delta: float) -> void:
+	anim += delta
+	flash = maxf(0.0, flash - delta)
+	show_hp_t = maxf(0.0, show_hp_t - delta)
+	if state == "windup":
+		st_t = maxf(0.0, st_t - delta)
+	var d := net_pos - position
+	if d.length() > 180:
+		position = net_pos
+	else:
+		position = position.lerp(net_pos, minf(1.0, delta * 12.0))
+	queue_redraw()
+
+func net_snap() -> PackedFloat32Array:
+	var fl := 0
+	for i in 9:
+		var v: float = [burn, chill, soak, poison, stun, root, sunder, mark, 1.0 if aggroed else 0.0][i]
+		if v > 0:
+			fl |= 1 << i
+	return PackedFloat32Array([net_id, position.x, position.y, face.x, face.y, hp, STATES_I.get(state, 0), st_t, fl, phase])
+
+const STATES := ["idle", "chase", "windup", "lunge", "recover"]
+const STATES_I := {"idle": 0, "chase": 1, "windup": 2, "lunge": 3, "recover": 4}
+
+func net_apply(b: PackedFloat32Array, i: int) -> void:
+	net_pos = Vector2(b[i + 1], b[i + 2])
+	var f := Vector2(b[i + 3], b[i + 4])
+	if f.length() > 0.1:
+		face = f
+	hp = b[i + 5]
+	var ns: String = STATES[clampi(int(b[i + 6]), 0, 4)]
+	if ns != state or ns != "windup":
+		st_t = b[i + 7]
+	state = ns
+	var fl := int(b[i + 8])
+	burn = 1.0 if fl & 1 else 0.0
+	chill = 1.0 if fl & 2 else 0.0
+	soak = 1.0 if fl & 4 else 0.0
+	poison = 1.0 if fl & 8 else 0.0
+	stun = 1.0 if fl & 16 else 0.0
+	root = 1.0 if fl & 32 else 0.0
+	sunder = 1.0 if fl & 64 else 0.0
+	mark = 1.0 if fl & 128 else 0.0
+	var ag := fl & 256 != 0
+	if ag and not aggroed and boss and Game.main:
+		Game.main.set_boss(self)
+	aggroed = ag
+	phase = int(b[i + 9])
+
+func net_hit_fx(d: Array) -> void:
+	world.fx_text(position + Vector2(randf_range(-8, 8), -radius - 10), String(d[0]), d[1], int(d[2]))
+	if String(d[3]) != "":
+		world.fx_text(position + Vector2(0, -radius - 30), String(d[3]).to_upper() + "!", Color(1, 0.95, 0.6), 14)
+	hp = float(d[4])
+	if d[5]:
+		flash = 0.12
+		show_hp_t = 4.0
+
+func net_rise(d: Array) -> void:
+	true_form = false
+	phase = 2
+	ename = String(d[0])
+	hp = float(d[1])
+	dmg = float(d[2])
+	Game.msg("[☠ %s RISES AGAIN IN ITS TRUE FORM]" % cfg["name"].to_upper(), Color(1, 0.4, 0.4))
+	world.fx_ring(position, 140, Color(1, 0.3, 0.3), 0.7)
+
+func net_die(mine: bool) -> void:
+	_finish_death(mine)
+
+func net_record() -> Dictionary:
+	return {"id": net_id, "cfg": cfg, "x": position.x, "y": position.y, "hx": home.x, "hy": home.y, "hp": hp, "ph": phase,
+		"nm": ename, "dmg": dmg, "tf": true_form, "ag": aggroed}
+
+func net_load(r: Dictionary) -> void:
+	position = Vector2(r["x"], r["y"])
+	net_pos = position
+	home = Vector2(r.get("hx", position.x), r.get("hy", position.y))
+	wander_to = home
+	hp = float(r["hp"])
+	phase = int(r.get("ph", 1))
+	ename = String(r.get("nm", ename))
+	dmg = float(r.get("dmg", dmg))
+	true_form = bool(r.get("tf", true_form))
+	aggroed = bool(r.get("ag", false))
 
 # ------------------------------------------------------------------ drawing
 var sprite_key := ""

@@ -13,6 +13,7 @@ var banner_t := 0.0
 var banner_title := ""
 var banner_sub := ""
 var font: Font
+var chat_edit: LineEdit
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -25,6 +26,15 @@ func _ready() -> void:
 	quest_lbl.custom_minimum_size.x = 260
 	add_child(quest_lbl)
 	Game.message.connect(_on_msg)
+	Net.chat.connect(_on_chat)
+	chat_edit = LineEdit.new()
+	chat_edit.placeholder_text = "Say something to your party (Enter to send, Esc to cancel)"
+	chat_edit.custom_minimum_size = Vector2(520, 30)
+	chat_edit.max_length = 200
+	chat_edit.visible = false
+	chat_edit.text_submitted.connect(_on_chat_submit)
+	chat_edit.gui_input.connect(_on_chat_key)
+	add_child(chat_edit)
 	Game.quest_changed.connect(_update_quest)
 	Game.inv_changed.connect(_update_quest)
 
@@ -38,6 +48,30 @@ func _on_msg(text: String, color: Color) -> void:
 	while lines.size() > 8:
 		var old = lines.pop_front()
 		old[0].queue_free()
+
+func _on_chat(from: String, text: String, color: Color) -> void:
+	_on_msg(("💬 %s: %s" % [from, text]) if from != "" else ("· " + text), color)
+
+func chat_open() -> bool:
+	return chat_edit.visible
+
+func open_chat() -> void:
+	chat_edit.text = ""
+	chat_edit.visible = true
+	chat_edit.grab_focus.call_deferred()
+
+func close_chat() -> void:
+	chat_edit.release_focus()
+	chat_edit.visible = false
+
+func _on_chat_submit(t: String) -> void:
+	Net.say(t)
+	close_chat()
+
+func _on_chat_key(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and ev.keycode == KEY_ESCAPE:
+		close_chat()
+		chat_edit.accept_event()
 
 func _update_quest() -> void:
 	var t := "📜 " + Game.quest_text()
@@ -61,6 +95,9 @@ func _process(delta: float) -> void:
 			lines.erase(e)
 			e[0].queue_free()
 	log_box.position = Vector2(vs.x - 540, vs.y - 96 - log_box.size.y)
+	chat_edit.position = Vector2(vs.x - 540, vs.y - 88)
+	if chat_edit.visible and not Game.in_game:
+		close_chat()
 	quest_lbl.position = Vector2(vs.x - 280, 250)
 	banner_t = max(0.0, banner_t - delta)
 	queue_redraw()
@@ -79,6 +116,41 @@ func _bar(r: Rect2, k: float, c: Color, label: String = "") -> void:
 	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(k, 0, 1), r.size.y * 0.35)), Color(1, 1, 1, 0.15))
 	if label != "":
 		_text(Vector2(r.position.x + 6, r.position.y + r.size.y - 3), label, 12, Color.WHITE)
+
+func _place_name(inst: String) -> String:
+	if inst == "ow":
+		return "the Vale"
+	var m: Dictionary = Net.instances.get(inst, {}).get("meta", {})
+	match m.get("kind", ""):
+		"mine":
+			return "Deeps %d" % int(m.get("depth", 1))
+		"vault":
+			return String(m.get("name", "a Vault"))
+	return "..."
+
+func _draw_party(p: Vector2) -> void:
+	_text(p, "Co-op · %d hunter%s · Enter to chat" % [Net.peers.size(), "" if Net.peers.size() == 1 else "s"], 13, Color(0.6, 0.85, 1.0))
+	var y := p.y + 18
+	for id in Net.peers:
+		if id == Net.my_id():
+			continue
+		var av = Net.avatars.get(id)
+		var where := "..."
+		var hk := 1.0
+		var lv := 0
+		var down := false
+		if av != null and is_instance_valid(av):
+			where = _place_name(av.inst)
+			hk = av.hp_k
+			lv = av.level
+			down = av.dead
+			if av.inst == Net.my_inst:
+				where = "here"
+		var t := "%s%s · %s%s" % [Net.peer_name(id), (" Lv%d" % lv) if lv > 0 else "", where, "  (down)" if down else ""]
+		draw_rect(Rect2(p.x, y - 9, 60, 5), Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(p.x, y - 9, 60 * clampf(hk, 0, 1), 5), Color(0.3, 0.85, 0.4))
+		_text(Vector2(p.x + 66, y - 3), t, 12, Color(0.85, 0.92, 1.0))
+		y += 16
 
 func _draw() -> void:
 	if not Game.in_game or Game.player == null:
@@ -235,9 +307,17 @@ func _draw() -> void:
 				var sp: Vector2 = (st2.position / 32.0 - src.position) * k + mr.position
 				if mr.has_point(sp):
 					draw_circle(sp, 3.0, Color(0.5, 0.8, 1.0))
+		for av in Net.targets_in(w):
+			var ap: Vector2 = (av.position / 32.0 - src.position) * k + mr.position
+			if mr.has_point(ap):
+				draw_circle(ap, 3.5, Color(0, 0, 0))
+				draw_circle(ap, 2.5, Color(0.45, 0.85, 1.0))
 		draw_circle(mr.get_center(), 4, Color(0, 0, 0))
 		draw_circle(mr.get_center(), 3, Color(1, 0.9, 0.3))
 		_text(Vector2(mr.position.x, mr.end.y + 16), "M: map  J: journal  C: craft  I: pack", 11, K.DIM)
+	# ---- party
+	if Net.online:
+		_draw_party(Vector2(20, maxf(yb + 10, 130)))
 	# ---- boss bar
 	if boss != null and is_instance_valid(boss) and not boss.dead:
 		var br := Rect2(vs.x / 2 - 320, 34, 640, 18)

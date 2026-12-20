@@ -437,7 +437,7 @@ func _spawn_wild(rn: String, near_player: bool = false) -> void:
 		var y := rng.randi_range(3, H - 4)
 		if region[y * W + x] == ri and block[y * W + x] == 0:
 			var p := center_of(Vector2i(x, y))
-			if Game.player and p.distance_to(Game.player.position) < 600:
+			if _near_any_hunter(p, 600.0):
 				continue
 			cells.append(p)
 			break
@@ -452,6 +452,14 @@ func _spawn_wild(rn: String, near_player: bool = false) -> void:
 		var cfg := Spawns.wildlife(k, lv)
 		cfg["region"] = rn
 		spawn_enemy(cfg, cells[0] + Vector2(rng.randf_range(-40, 40), rng.randf_range(-40, 40)))
+
+func _near_any_hunter(p: Vector2, r: float) -> bool:
+	if Game.player and p.distance_to(Game.player.position) < r:
+		return true
+	for av in Net.targets_in(self):
+		if p.distance_to(av.position) < r:
+			return true
+	return false
 
 func is_night() -> bool:
 	return Game.time_of_day < 0.22 or Game.time_of_day > 0.8
@@ -493,7 +501,7 @@ func world_process(delta: float) -> void:
 			Game.player.light.enabled = nf > 0.2
 			Game.player.light.energy = 0.7 * nf
 	wild_timer -= delta
-	if wild_timer <= 0:
+	if wild_timer <= 0 and Net.is_auth():
 		wild_timer = 6.0
 		var counts := {}
 		for e in enemies:

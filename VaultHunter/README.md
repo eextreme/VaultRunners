@@ -12,6 +12,17 @@ Open `VaultHunter/project.godot` in Godot 4.7 and press F5, or run:
 "C:\Users\Eric_\Desktop\Godot4.7.exe" --path "C:\Eric\ClaudCoworkPlayground\Crafting Game\VaultHunter"
 ```
 
+## Co-op (ZeroTier or LAN)
+
+Up to 8 players can play together. One player hosts (title screen or Esc menu, then **Co-op**), and the others join by the host's ZeroTier IP, or find the host with **Search the network**. The game uses UDP port 24565, plus 24566 for search.
+
+- Every player keeps their own hunter, pack and save.
+- Creatures are shared. Kills give XP and quest credit to everyone in the same map. Loot and gathering are rolled separately for each player.
+- To join a vault someone has opened, use the gate's **⚑ Join** entry. It costs no Keystone.
+- Enter opens chat.
+
+To set up beta testers (ZeroTier network, firewall, troubleshooting), see **[BETA_TESTING.md](BETA_TESTING.md)**. To make the zip, run `tools/build_beta.sh` (it needs the Godot 4.7 export templates). Then run `python tools/serve_beta.py` to let testers download it from your PC over ZeroTier.
+
 ## Controls
 
 | Input | Action |
@@ -31,6 +42,7 @@ Open `VaultHunter/project.godot` in Godot 4.7 and press F5, or run:
 | M | Map |
 | Esc | Menu |
 | F5 | Save (in the Vale only) |
+| Enter | Chat (co-op) |
 
 ## What's in it
 
@@ -83,6 +95,7 @@ Open `VaultHunter/project.godot` in Godot 4.7 and press F5, or run:
 - `scripts/core/`: `db.gd` (data), `game.gd` (player state and rules), `skills.gd` (disciplines, spells, arts, passives, combos, slots), `infusion.gd` (infusion recipes), `spawns.gd`, procedural `icons.gd` and `tilegen.gd`
 - `scripts/world/`: `overworld.gd`, `mine.gd`, `vault.gd` (built on `world.gd`)
 - `scripts/entities/`: player, enemies, projectiles, gathering, stations, effects
+- `scripts/net/`: co-op. `net.gd` (the `Net` autoload: ENet session, instances, creature sync, chat, discovery) and `avatar.gd` (other players)
 - `scripts/ui/`: HUD and windows
 - `scripts/gfx/`: sprite loader (`sprites.gd`), sprite catalogue (`sprite_specs.gd`), placeholder art (`painters.gd`), baker (`sprite_baker.gd`)
 - `assets/sprites/`: all game art, plus `sprites.json` (frame and anchor manifest)
@@ -92,6 +105,8 @@ Open `VaultHunter/project.godot` in Godot 4.7 and press F5, or run:
 ```
 # headless smoke test of the whole loop (writes user://test_save.json, not your save)
 Godot4.7.exe --headless --path VaultHunter -- --autotest
+# two-process co-op test on localhost (host + joiner): connect, shared creatures, hits, kill credit, party vault, authority hand-over
+bash ../tools/nettest.sh
 # rewrite assets/sprites/CATALOGUE.md (art briefs) from the sprite specs
 Godot4.7.exe --headless --path VaultHunter -- --catalogue
 # re-bake missing placeholder sprites (needs a window)

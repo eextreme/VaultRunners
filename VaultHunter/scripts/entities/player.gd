@@ -45,6 +45,8 @@ var momentum_t := 0.0
 var shots := 0
 var phoenix_cd := 0.0
 var stoneskin_cd := 0.0
+var net_swings := 0
+var net_swing: Array = [0.0, 1.5, 50.0, Color(0.95, 0.95, 1.0)]
 
 func _ready() -> void:
 	cam = Camera2D.new()
@@ -137,12 +139,13 @@ func _process(delta: float) -> void:
 	if aim.length() < 1:
 		aim = Vector2.RIGHT
 	aim = aim.normalized()
-	# --- input
-	move_dir = Vector2(Input.get_axis("left", "right"), Input.get_axis("up", "down"))
+	# --- input (in co-op the world keeps running while a window or the chat box is open)
+	var can_act: bool = Game.main == null or Game.main.player_can_act()
+	move_dir = Vector2(Input.get_axis("left", "right"), Input.get_axis("up", "down")) if can_act else Vector2.ZERO
 	if move_dir.length() > 1:
 		move_dir = move_dir.normalized()
 	var speed: float = 165.0 * st.get("speed", 1.0)
-	sprinting = Input.is_action_pressed("sprint") and move_dir.length() > 0.1 and Game.stamina > 1
+	sprinting = can_act and Input.is_action_pressed("sprint") and move_dir.length() > 0.1 and Game.stamina > 1
 	if sprinting:
 		speed *= 1.45
 		Game.stamina = max(0.0, Game.stamina - 16.0 * delta)
@@ -164,9 +167,18 @@ func _process(delta: float) -> void:
 	if move_dir.length() > 0.1:
 		walk += delta * (14.0 if sprinting else 10.0)
 	var dodge_cost := 11.0 if Game.has_perk("zephyr") else 22.0
-	if Input.is_action_just_pressed("dodge") and dodge_t <= 0 and dash_t <= 0 and Game.stamina >= dodge_cost:
+	if not can_act:
+		_find_target()
+	elif Input.is_action_just_pressed("dodge") and dodge_t <= 0 and dash_t <= 0 and Game.stamina >= dodge_cost:
 		_dodge(dodge_cost)
-	var ui_free: bool = Game.main == null or not Game.main.mouse_over_ui()
+	var ui_free: bool = can_act and (Game.main == null or not Game.main.mouse_over_ui())
+	if can_act:
+		_inputs(ui_free)
+	_channel_tick(delta)
+	_fishing_tick(delta)
+	_regen_and_near(st, delta)
+
+func _inputs(ui_free: bool) -> void:
 	if Input.is_action_pressed("attack") and atk_cd <= 0 and dodge_t <= 0 and dash_t <= 0 and ui_free and channel.is_empty():
 		_attack()
 	if dodge_t <= 0 and dash_t <= 0:
@@ -182,8 +194,8 @@ func _process(delta: float) -> void:
 	_find_target()
 	if Input.is_action_just_pressed("interact"):
 		_interact()
-	_channel_tick(delta)
-	_fishing_tick(delta)
+
+func _regen_and_near(st: Dictionary, delta: float) -> void:
 	# --- regen
 	var regen: float = st.get("regen", 0.002)
 	if Game.hunger <= 0:
@@ -266,7 +278,10 @@ func _attack() -> void:
 		swing_ang = aim.angle()
 		swing_arc = arc
 		var elem: String = imbue_elem() if imbue_elem() != "" else st["elem"]
-		world.fx_slash(position, aim.angle(), arc, rng, DB.ELEMENT_COLORS.get(elem, Color(1, 1, 1)) if elem != "" else Color(0.95, 0.95, 1.0))
+		var sc: Color = DB.ELEMENT_COLORS.get(elem, Color(1, 1, 1)) if elem != "" else Color(0.95, 0.95, 1.0)
+		world.fx_slash(position, aim.angle(), arc, rng, sc)
+		net_swings += 1
+		net_swing = [aim.angle(), arc, rng, sc]
 		_melee_hits(rng, arc, 1.0)
 		var rel := Game.take_infusion()
 		if rel.size() > 0:
@@ -734,6 +749,27 @@ func take_hit(amount: float, src_level: int) -> void:
 		dead = true
 		if Game.main:
 			Game.main.on_player_death()
+
+func net_state() -> Dictionary:
+	## what the other hunters in a co-op session see of this one.
+	var fl := 0
+	if dodge_t > 0 or dash_t > 0:
+		fl |= 1
+	if flash > 0:
+		fl |= 2
+	if dead:
+		fl |= 4
+	var s := {"x": position.x, "y": position.y, "ax": aim.x, "ay": aim.y, "mv": move_dir.length() > 0.1 or dodge_t > 0,
+		"fl": fl, "hp": Game.hp / maxf(1.0, Game.st.get("max_hp", 100.0)), "lv": Game.level,
+		"sw": net_swings, "sa": net_swing[0], "sr": net_swing[1], "sg": net_swing[2], "sc": net_swing[3]}
+	var bi := Game.equipped_inst("body")
+	var hi := Game.equipped_inst("head")
+	var oi := Game.equipped_inst("offhand")
+	var wid: String = Game.st.get("weapon_id", "")
+	s["look"] = {"wt": DB.item(wid).get("weapon_type", "longsword") if wid != "" else "", "wti": int(Game.st.get("weapon_tier", 1)),
+		"bt": int(bi.get("tier", 0)), "ht": int(hi.get("tier", 0)), "ot": int(oi.get("tier", 0)),
+		"kind": "melee" if Game.st.get("prof", {}).get("kind", "melee") == "melee" else "proj"}
+	return s
 
 func fx_skill_up(school: String, lv: int) -> void:
 	if world == null:

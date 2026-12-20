@@ -192,13 +192,17 @@ class MenuWin extends "res://scripts/ui/win.gd":
 				if Game.has_save():
 					box.add_child(K.button("Continue", main.start_game.bind(true), 300))
 				box.add_child(K.button("New Hunter", main.start_game.bind(false), 300))
+				box.add_child(K.button("Co-op (ZeroTier / LAN)", main.open_window.bind("net"), 300))
 				box.add_child(K.button("Quit", main.quit_game, 300))
 				box.add_child(K.label("WASD move · mouse aim · LMB attack · RMB/Q/E/R/T abilities · Space dodge · F interact · I/K/C/J/M menus", 13, K.DIM, true))
 			"pause":
-				title_lbl.text = "Paused"
+				title_lbl.text = "Menu (co-op: the world keeps running)" if Net.online else "Paused"
 				box.add_child(K.button("Resume", close, 300))
 				box.add_child(K.button("Save game", main.manual_save, 300))
 				box.add_child(K.button("Journal & help", main.open_window.bind("journal", "journal"), 300))
+				box.add_child(K.button("Co-op: %s" % ("session" if Net.online else "host or join"), main.open_window.bind("net"), 300))
+				if Net.online:
+					box.add_child(K.label("Co-op: the world keeps running while menus are open.", 13, K.DIM, true))
 				box.add_child(K.button("Save and quit", main.save_and_quit, 300))
 			"death":
 				title_lbl.text = "You have fallen"

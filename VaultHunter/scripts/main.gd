@@ -15,6 +15,7 @@ const TemperWin = preload("res://scripts/ui/temper_window.gd")
 const GateWin = preload("res://scripts/ui/gate_window.gd")
 const Misc = preload("res://scripts/ui/misc_windows.gd")
 const SkillsWin = preload("res://scripts/ui/skills_window.gd")
+const NetWin = preload("res://scripts/ui/net_window.gd")
 
 var world_root: Node2D
 var overworld = null
@@ -69,6 +70,12 @@ func _ready() -> void:
 		var t = load("res://scripts/autotest.gd").new()
 		t.main = self
 		add_child(t)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--nettest"):
+			var nt = load("res://scripts/nettest.gd").new()
+			nt.main = self
+			add_child(nt)
+			break
 
 func _make_windows() -> void:
 	var defs := [
@@ -82,7 +89,8 @@ func _make_windows() -> void:
 		["lodge", Misc.LodgeWin.new(), "Vault Hunters' Lodge", Vector2(1000, 560)],
 		["house", Misc.HouseWin.new(), "Hearthstone Lane", Vector2(640, 440)],
 		["map", Misc.MapWin.new(), "Map", Vector2(760, 800)],
-		["menu", Misc.MenuWin.new(), "Vault Hunter", Vector2(560, 420)],
+		["menu", Misc.MenuWin.new(), "Vault Hunter", Vector2(560, 460)],
+		["net", NetWin.new(), "Co-op", Vector2(860, 520)],
 	]
 	for d in defs:
 		if d[1] == null:
@@ -104,6 +112,8 @@ func start_game(load_save: bool) -> void:
 		overworld.queue_free()
 	overworld = Overworld.new()
 	overworld.generate(1337)
+	overworld.net_inst = "ow"
+	overworld.net_meta = {"kind": "overworld"}
 	if player == null:
 		player = Player.new()
 	Game.player = player
@@ -124,6 +134,7 @@ func start_game(load_save: bool) -> void:
 		Game.msg("WASD to move, mouse to aim and attack. Press J for the journal and help.", K.DIM)
 
 func enter_world(w, pos: Vector2) -> void:
+	Net.detach_all()
 	if current != null and current != w:
 		current.on_exit()
 		world_root.remove_child(current)
@@ -152,7 +163,45 @@ func enter_world(w, pos: Vector2) -> void:
 	canvas_mod.color = w.ambient_color() if w.has_method("ambient_color") else Color.WHITE
 	hud.boss = null
 	w.on_enter(player)
+	Net.enter(w.net_inst, w.net_meta)
 
+# ------------------------------------------------------------------ co-op
+func player_can_act() -> bool:
+	## in co-op the world keeps running behind windows, so the hunter just stands still.
+	return open_win == null and not hud.chat_open()
+
+func on_net_session() -> void:
+	## the co-op window calls this once hosting starts or the host accepts us.
+	if Game.in_game:
+		if current == overworld:
+			Net.enter(overworld.net_inst, overworld.net_meta)
+		else:
+			Game.msg("Joining the session: back to the Gate Circle.", Color(0.7, 0.85, 1))
+			mine_depth = 0
+			enter_world(overworld, overworld.gate_spot + Vector2(0, 110))
+		_close_all()
+		get_tree().paused = false
+	else:
+		start_game(Game.has_save() and windows["net"].use_save)
+
+func join_party_vault(inst: String) -> void:
+	var d: Dictionary = Net.instances.get(inst, {})
+	if d.is_empty() or Net.members(inst).is_empty():
+		Game.msg("That party has already left the vault.", K.DIM)
+		return
+	var m: Dictionary = d["meta"]
+	var v: Dictionary = m.get("v", {})
+	if v.is_empty():
+		v = DB.vault_by_id.get(m.get("vid", ""), {})
+	if v.is_empty():
+		return
+	enter_vault(v, int(m["seed"]), inst)
+
+func _seeded(seed_val: int, f: Callable) -> void:
+	## build a map from a seed every player shares, then go back to fresh randomness.
+	seed(seed_val)
+	f.call()
+	randomize()
 func _spawn_fox() -> void:
 	if fox == null:
 		fox = Fox.new()
@@ -175,6 +224,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	if not Game.in_game:
+		return
+	if Net.online and open_win == null and event.keycode in [KEY_ENTER, KEY_KP_ENTER] and not hud.chat_open():
+		hud.open_chat()
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action("pause"):
 		if open_win != null:
@@ -205,7 +258,7 @@ func open_window(wname: String, arg = null) -> void:
 		open_win.visible = false
 	open_win = windows[wname]
 	open_win.open(arg)
-	get_tree().paused = true
+	get_tree().paused = not (Net.online and Game.in_game)
 
 func _close_all() -> void:
 	for k in windows:
@@ -336,7 +389,13 @@ func _find_station(w, t: String):
 func enter_mine(depth: int, from_below: bool = false) -> void:
 	mine_depth = depth
 	var m = Mine.new()
-	m.generate(depth)
+	# share a cave with any party member already at this depth
+	var prefix := "m:%d:" % depth
+	var inst := Net.find_instance(prefix)
+	var sd := int(inst.substr(prefix.length())) if inst != "" else randi() % 1000000000
+	_seeded(sd, m.generate.bind(depth))
+	m.net_inst = prefix + str(sd)
+	m.net_meta = {"kind": "mine", "depth": depth, "seed": sd}
 	var pos: Vector2 = m.spawn_point
 	if from_below:
 		var d = _find_station(m, "mine_down")
@@ -344,16 +403,26 @@ func enter_mine(depth: int, from_below: bool = false) -> void:
 			pos = d.position + Vector2(0, 40)
 	enter_world(m, pos)
 
-func enter_vault(v: Dictionary) -> void:
+func enter_vault(v: Dictionary, seed_val: int = -1, join_inst: String = "") -> void:
 	_close_all()
 	get_tree().paused = false
-	Game.msg("[🗝 GATE OPENED: the %s arch blazes. The Keystone is spent.]" % v["name"], Color(0.7, 0.85, 1))
+	if join_inst != "":
+		Game.msg("[🗝 You step through the arch after your party into the %s.]" % v["name"], Color(0.7, 0.85, 1))
+	else:
+		Game.msg("[🗝 GATE OPENED: the %s arch blazes. The Keystone is spent.]" % v["name"], Color(0.7, 0.85, 1))
 	Game.event("open_vault", v["id"])
-	if v.get("secret", false):
+	if v.get("secret", false) and join_inst == "":
 		DB.reroll_undergate()
+		v = DB.undergate
 		Game.msg("Nobody at the Lodge will talk about the Undergate. Now you know why.", Color(0.85, 0.7, 1.0))
+	if seed_val < 0:
+		seed_val = randi() % 1000000000
 	var vw = Vault.new()
-	vw.generate(v)
+	_seeded(seed_val, vw.generate.bind(v))
+	vw.net_inst = join_inst if join_inst != "" else "v:%s:%d:%d" % [v["id"], Net.my_id(), seed_val]
+	vw.net_meta = {"kind": "vault", "vid": v["id"], "name": v["name"], "band": v["band"], "seed": seed_val}
+	if v.get("secret", false):
+		vw.net_meta["v"] = Net.clean(v)
 	enter_world(vw, vw.spawn_point)
 
 func leave_vault() -> void:

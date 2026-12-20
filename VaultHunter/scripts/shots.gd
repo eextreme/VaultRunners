@@ -24,6 +24,11 @@ func shot(n: String) -> void:
 func run() -> void:
 	await frames(5)
 	await shot("00_title")
+	main.open_window("net")
+	await frames(3)
+	await shot("00_coop")
+	main.open_win.close()
+	await frames(3)
 	main.start_game(false)
 	await frames(60)
 	await shot("01_town")

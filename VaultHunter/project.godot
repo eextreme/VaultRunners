@@ -20,6 +20,7 @@ config/features=PackedStringArray("4.7")
 DB="*res://scripts/core/db.gd"
 Sprites="*res://scripts/gfx/sprites.gd"
 Game="*res://scripts/core/game.gd"
+Net="*res://scripts/net/net.gd"
 
 [display]
 

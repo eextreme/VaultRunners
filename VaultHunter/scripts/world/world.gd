@@ -10,6 +10,7 @@ const Enemy = preload("res://scripts/entities/enemy.gd")
 const Decor = preload("res://scripts/entities/decor.gd")
 const Station = preload("res://scripts/entities/station.gd")
 const GatherNode = preload("res://scripts/entities/gather_node.gd")
+const AOE = preload("res://scripts/entities/aoe.gd")
 
 var W := 100
 var H := 100
@@ -35,6 +36,13 @@ var water_fish: Dictionary = {} # region index -> [fish ids]
 var level_hint := 1
 var rng := RandomNumberGenerator.new()
 var modulate_node: CanvasModulate
+# co-op
+var net_inst := ""            # instance id shared by every player in this map
+var net_meta: Dictionary = {}
+var net_puppets := false      # another player's game runs the creatures here
+var next_eid := 1
+var by_id: Dictionary = {}
+var net_stash: Array = []    # our own creatures, hidden while we wait for the authority's roster
 
 func _init() -> void:
 	tiles = TileMapLayer.new()
@@ -190,13 +198,24 @@ func add_entity(n: Node2D) -> Node2D:
 	ent.add_child(n)
 	return n
 
-func spawn_enemy(cfg: Dictionary, p: Vector2) -> Node2D:
+func spawn_enemy(cfg: Dictionary, p: Vector2, net_id: int = 0) -> Node2D:
 	var e: Node2D = Enemy.new()
 	e.world = self
 	e.configure(cfg)
-	e.position = find_free_near(p, e.radius)
+	e.position = find_free_near(p, e.radius) if net_id == 0 else p
+	if net_id == 0:
+		net_id = next_eid
+		next_eid += 1
+	else:
+		next_eid = maxi(next_eid, net_id + 1)
+	e.net_id = net_id
+	e.net_puppet = net_puppets
+	e.net_pos = e.position
+	by_id[net_id] = e
 	ent.add_child(e)
 	enemies.append(e)
+	if Net.online and not net_puppets and Game.world == self:
+		Net.send_event("spawn", net_id, e.net_record())
 	return e
 
 func spawn_pickup(id: String, n: int, p: Vector2, crowns: int = 0) -> void:
@@ -209,12 +228,36 @@ func spawn_pickup(id: String, n: int, p: Vector2, crowns: int = 0) -> void:
 	pk.vel = Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * randf_range(40, 120)
 	ent.add_child(pk)
 
-func spawn_projectile(cfg: Dictionary) -> Node2D:
+func spawn_projectile(cfg: Dictionary, net_send: bool = true) -> Node2D:
 	var pr: Node2D = Projectile.new()
 	pr.world = self
 	pr.configure(cfg)
 	fxl.add_child(pr)
+	if net_send and Net.online and Game.world == self:
+		if cfg.get("team", "player") == "enemy":
+			if not net_puppets:
+				Net.send_enemy_fx("proj", cfg)
+		else:
+			Net.send_ghost(cfg)
 	return pr
+
+func enemy_aoe(d: Dictionary, net_send: bool = true) -> Node2D:
+	## a creature's telegraphed ground attack. In co-op each player's game gets a copy that can only hit them.
+	var a = AOE.new()
+	a.world = self
+	a.position = d["pos"]
+	a.radius = d.get("radius", 60.0)
+	a.delay = d.get("delay", 0.8)
+	a.dmg = d.get("dmg", 10.0)
+	a.level = d.get("level", 1)
+	a.color = d.get("color", Color(1, 0.2, 0.15))
+	a.is_line = d.get("is_line", false)
+	a.line_to = d.get("line_to", Vector2.ZERO)
+	a.width = d.get("width", 40.0)
+	fxl.add_child(a)
+	if net_send and Net.online and not net_puppets and Game.world == self:
+		Net.send_enemy_fx("aoe", d)
+	return a
 
 func add_station(type: String, p: Vector2, label: String = "", data: Dictionary = {}) -> Node2D:
 	var s: Node2D = Station.new()
@@ -310,3 +353,107 @@ func enemies_near(p: Vector2, r: float) -> Array:
 		if is_instance_valid(e) and not e.dead and e.position.distance_to(p) <= r + e.radius:
 			out.append(e)
 	return out
+
+# ------------------------------------------------------------- co-op (see scripts/net/net.gd)
+func net_forget(e) -> void:
+	by_id.erase(e.net_id)
+
+func net_make_puppets() -> void:
+	## someone else runs this instance. Hide our own creatures until their roster arrives.
+	net_puppets = true
+	for e in enemies:
+		if is_instance_valid(e):
+			e.net_puppet = true
+			e.net_pos = e.position
+			e.visible = false
+			net_stash.append(e)
+	enemies = []
+	by_id = {}
+
+func net_promote() -> void:
+	## we run this instance now: every puppet carries on from its last snapshot.
+	net_puppets = false
+	if enemies.is_empty() and net_stash.size() > 0:
+		# the roster never came: carry on with our own creatures
+		for e in net_stash:
+			if is_instance_valid(e):
+				enemies.append(e)
+				by_id[e.net_id] = e
+	else:
+		for e in net_stash:
+			if is_instance_valid(e):
+				e.queue_free()
+	net_stash = []
+	for e in enemies:
+		if is_instance_valid(e):
+			e.net_puppet = false
+			e.visible = true
+			e.position = e.net_pos if e.net_pos != Vector2.ZERO else e.position
+			next_eid = maxi(next_eid, e.net_id + 1)
+
+func net_roster() -> Array:
+	var out: Array = []
+	for e in enemies:
+		if is_instance_valid(e) and not e.dead:
+			out.append(e.net_record())
+	return out
+
+func net_apply_roster(list: Array) -> void:
+	for e in enemies + net_stash:
+		if is_instance_valid(e):
+			e.queue_free()
+	net_stash = []
+	enemies = []
+	by_id = {}
+	net_puppets = true
+	net_clear_refs()
+	for r in list:
+		_net_spawn(r)
+
+func _net_spawn(r: Dictionary) -> void:
+	var id := int(r["id"])
+	if by_id.has(id):
+		return
+	var e = spawn_enemy(r["cfg"], Vector2(r["x"], r["y"]), id)
+	e.net_load(r)
+	net_adopt(e)
+
+func net_clear_refs() -> void:
+	## subclasses drop references to creatures the roster replaced.
+	pass
+
+func net_adopt(_e) -> void:
+	## subclasses re-link special creatures (a vault's guardian) from roster data.
+	pass
+
+func net_apply_snapshot(buf: PackedFloat32Array) -> void:
+	var n := Enemy.SNAP_N
+	var i := 0
+	while i + n <= buf.size():
+		var e = by_id.get(int(buf[i]))
+		if e != null and is_instance_valid(e) and e.net_puppet and not e.dead:
+			e.visible = true
+			e.net_apply(buf, i)
+		i += n
+
+func net_event(kind: String, id: int, data, _from: int) -> void:
+	match kind:
+		"spawn":
+			if net_puppets:
+				_net_spawn(data)
+		_:
+			var e = by_id.get(id)
+			if e == null or not is_instance_valid(e) or not e.net_puppet:
+				return
+			match kind:
+				"hit":
+					e.net_hit_fx(data)
+				"die":
+					e.net_die(int(data) == Net.my_id())
+				"rise":
+					e.net_rise(data)
+
+func net_remote_hit(id: int, packet: Dictionary, dir: Vector2) -> void:
+	var e = by_id.get(id)
+	if e != null and is_instance_valid(e) and not e.dead and not e.net_puppet:
+		e.take_hit(packet, dir)
