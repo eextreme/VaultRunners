@@ -4,3 +4,6 @@ It replaces the generic body (blob/beast/humanoid/...) for that creature and is 
 Paint it at the generic scale: a radius-16 creature fills roughly a 32x32 area of a 96x96 frame,
 anchored at (48,60). Bigger creatures are scaled up automatically. Strips of 4 frames animate at 6 fps
 (add an entry to ../../sprites.json to change frame size, anchor or fps).
+
+Without a file here, the creature uses its animated unit from ../units/ (see creature_map.json and
+tools/art/import_units.py), and only falls back to the generic body if it has none.

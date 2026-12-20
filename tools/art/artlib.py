@@ -156,7 +156,12 @@ def inner_outline(img: Image.Image, colour=None) -> Image.Image:
 
 # ------------------------------------------------------------------ manifest
 def manifest() -> dict:
-    return json.loads((SPRITES / "sprites.json").read_text(encoding="utf-8"))
+    """sprites.json plus the generated unit manifest, merged the same way sprites.gd does it (read-only)."""
+    m = json.loads((SPRITES / "sprites.json").read_text(encoding="utf-8"))
+    units = SPRITES / "enemies" / "units" / "units.json"
+    if units.exists():
+        m.update(json.loads(units.read_text(encoding="utf-8")))
+    return m
 
 
 def spec(key: str) -> dict:

@@ -16,14 +16,16 @@ Expect about 15 minutes for the first setup. After that, joining a session takes
    - **Enable Broadcast: on.** This is the default. It lets "Search the network" in the game find hosts.
 4. Send each tester the Network ID. They download the game itself over ZeroTier (step 6).
 5. When testers join, they show up under **Members** on the network page. Tick **Auth** next to each one. Give them a name in the "Name" box so you can tell who is who.
-6. **Share the game over ZeroTier.** Run these in a terminal in the project folder:
+6. **Share the game over ZeroTier.** Run this in a terminal in the project folder:
    ```
-   bash tools/build_beta.sh          # makes build/VaultHunter-beta.zip (only needed after code changes)
-   python tools/serve_beta.py        # prints: Testers open http://<your ZeroTier IP>:24580
+   python tools/serve_beta.py --godot "C:/path/to/Godot4.7.exe"   # prints: Testers open http://<your ZeroTier IP>:24580
    ```
-   - Send testers the address it prints. Keep the terminal open while they download, then press Ctrl+C to stop.
+   - Send testers the address it prints. Leave the terminal open for as long as you want the download page up. Press Ctrl+C to stop it.
+   - **It keeps the build up to date by itself.** It watches the `VaultHunter/` folder. About a minute after you stop changing files, it exports a new build in the background. The page then offers the new zip, named with its date and commit, such as `VaultHunter-beta-20261219-221530-cb0ed41.zip`. Until the new zip is finished, testers still get the previous one. The last 3 builds are kept in `build/releases/`.
+   - After an update, tell testers to download again. Everyone in a session needs the same build.
+   - Instead of `--godot`, you can set the `GODOT` environment variable. To share the existing build without rebuilding, add `--no-rebuild`. To make a build by hand, run `python tools/build_beta.py`.
    - The first time, Windows Firewall asks about Python. Allow it on **Public** networks too, because Windows often treats ZeroTier as Public.
-   - The server only listens on your ZeroTier address and only shares the zip and this guide. Nobody outside the ZeroTier network can reach it.
+   - The server only listens on your ZeroTier address and only shares the build zips and this guide. Nobody outside the ZeroTier network can reach it.
 
 The free ZeroTier plan covers a small group (about 10 devices on 1 network at the time of writing). See zerotier.com/pricing for the current limits.
 

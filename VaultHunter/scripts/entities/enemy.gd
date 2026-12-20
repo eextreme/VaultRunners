@@ -100,6 +100,14 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if dead:
 		death_t += delta
+		if unit != "" and Sprites.has(unit + "/death"):
+			# play the unit's death animation, then fade
+			var dl := Sprites.duration(unit + "/death") + 0.25
+			modulate.a = clampf((dl - death_t) / 0.35, 0.0, 1.0)
+			queue_redraw()
+			if death_t > dl:
+				queue_free()
+			return
 		modulate.a = 1.0 - death_t / 0.35
 		scale = Vector2.ONE * (1.0 + death_t)
 		if death_t > 0.35:
@@ -529,6 +537,7 @@ func take_hit(packet: Dictionary, dir: Vector2) -> void:
 		tag = " resist"
 	hp -= total
 	flash = 0.12
+	hurt_at = Time.get_ticks_msec()
 	show_hp_t = 4.0
 	hurt_timer = 2.0
 	if not aggroed and not passive:
@@ -705,6 +714,7 @@ func _puppet_hit(packet: Dictionary, dir: Vector2) -> void:
 	pk["perks"] = _my_perks()
 	Net.send_hit(net_id, pk, dir)
 	flash = 0.12
+	hurt_at = Time.get_ticks_msec()
 	show_hp_t = 4.0
 	var school: String = packet.get("school", "")
 	if school != "":
@@ -767,6 +777,7 @@ func net_hit_fx(d: Array) -> void:
 	hp = float(d[4])
 	if d[5]:
 		flash = 0.12
+		hurt_at = Time.get_ticks_msec()
 		show_hp_t = 4.0
 
 func net_rise(d: Array) -> void:
@@ -800,17 +811,68 @@ func net_load(r: Dictionary) -> void:
 # ------------------------------------------------------------------ drawing
 var sprite_key := ""
 var sprite_tinted := true
+## Animated unit folder (enemies/units/<unit>) with idle, run, attack, hit and death strips, or "".
+var unit := ""
+var hurt_at := -100000
+var cur_anim := ""
+var anim_start := 0
+var _last_draw_pos := Vector2.INF
+var _moving := 0.0
 
 func _resolve_sprite() -> void:
-	## enemies/creatures/<slug>.png overrides the generic body for one creature (drawn untinted).
+	## 1. enemies/creatures/<slug>.png overrides everything for one creature (drawn untinted).
+	## 2. enemies/units/creature_map.json gives many creatures an animated unit (drawn untinted).
+	## 3. otherwise the generic body for the creature's shape, tinted per creature.
 	var base_name: String = String(cfg.get("name", ename)).trim_prefix("Elite ")
 	var k := "enemies/creatures/" + Sprites.slug(base_name)
+	unit = ""
 	if Sprites.has(k):
 		sprite_key = k
+		sprite_tinted = false
+		return
+	unit = Sprites.creature_unit(base_name)
+	if unit == "" and ename != base_name:
+		unit = Sprites.creature_unit(ename.trim_prefix("Elite "))
+	if unit != "":
+		sprite_key = unit + "/idle"
 		sprite_tinted = false
 	else:
 		sprite_key = "enemies/" + shape
 		sprite_tinted = true
+
+## Picks the unit animation for the current state and returns [key, frame].
+func _unit_anim() -> Array:
+	var now := Time.get_ticks_msec()
+	if _last_draw_pos != Vector2.INF:
+		var moved := position.distance_to(_last_draw_pos) > 0.15
+		_moving = clampf(_moving + (0.25 if moved else -0.12), 0.0, 1.0)
+	_last_draw_pos = position
+	var want := "idle"
+	if dead:
+		want = "death" if Sprites.has(unit + "/death") else "hit"
+	elif state in ["windup", "lunge"]:
+		want = "attack"
+	elif now - hurt_at < 260:
+		want = "hit"
+	elif _moving > 0.4:
+		want = "run"
+	# attack is checked before hit, so a flinch never interrupts a swing in progress
+	if want != cur_anim:
+		cur_anim = want
+		anim_start = now
+	var key := unit + "/" + cur_anim
+	return [key, Sprites.frame_at(key, float(now - anim_start) / 1000.0)]
+
+## Draw scale for unit art: 1 at radius 16, growing more slowly than the radius so guardians
+## stand about twice the player's height instead of three times.
+static func unit_size(r: float) -> float:
+	return pow(r / 16.0, 0.75)
+
+## How far above the entity's position the art reaches, for bars, names and the crown.
+func _art_top(r: float) -> float:
+	if unit == "":
+		return r * 1.7
+	return 48.0 * unit_size(r) - r * 0.7
 
 func _draw() -> void:
 	if sprite_key == "":
@@ -845,16 +907,38 @@ func _draw() -> void:
 				var a := face.angle()
 				draw_arc(Vector2.ZERO, r + 30, a - 0.7, a + 0.7, 12, tc, 14.0)
 	if elite or boss:
-		draw_circle(Vector2.ZERO, r + 3, Color(1, 0.8, 0.2, 0.3) if not boss else Color(1, 0.25, 0.2, 0.25))
-	var frame := Sprites.anim_frame(sprite_key, anim)
-	Sprites.draw(self, sprite_key, Vector2.ZERO, frame, Vector2(fx, 1.0) * (r / 16.0), c)
+		var gc := Color(1, 0.8, 0.2, 0.3) if not boss else Color(1, 0.25, 0.2, 0.25)
+		if unit != "":
+			# a glow on the ground under the unit's feet
+			draw_set_transform(Vector2(0, r * 0.7), 0.0, Vector2(1.0, 0.45))
+			draw_circle(Vector2.ZERO, r * 1.25, gc)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		else:
+			draw_circle(Vector2.ZERO, r + 3, gc)
+	var key := sprite_key
+	var frame := 0
+	if unit != "":
+		var ua := _unit_anim()
+		key = ua[0]
+		frame = ua[1]
+	else:
+		frame = Sprites.anim_frame(sprite_key, anim)
+	if unit != "":
+		# keep the feet on the shadow (0.7 r below the position) whatever the size
+		var us := unit_size(r)
+		Sprites.draw(self, key, Vector2(0, r * 0.7 - 11.2 * us), frame, Vector2(fx, 1.0) * us, c)
+	else:
+		Sprites.draw(self, key, Vector2.ZERO, frame, Vector2(fx, 1.0) * (r / 16.0), c)
+	if dead:
+		return
 	_draw_status(r)
+	var top := _art_top(r)
 	if boss:
-		Sprites.draw(self, "enemies/boss_crown", Vector2(0, -r * 1.25), 0, Vector2.ONE * clampf(r / 22.0, 0.8, 1.8))
+		Sprites.draw(self, "enemies/boss_crown", Vector2(0, -top + r * 0.45 if unit != "" else -r * 1.25), 0, Vector2.ONE * clampf(r / 22.0, 0.8, 1.8))
 	# health bar and name
 	if not boss and (show_hp_t > 0 or elite) and not dead:
 		var w := maxf(26.0, r * 2.2)
-		var y := -r * 1.7 - 6
+		var y := -top - 6
 		draw_rect(Rect2(-w / 2, y, w, 4), Color(0, 0, 0, 0.7))
 		draw_rect(Rect2(-w / 2, y, w * clampf(hp / max_hp, 0, 1), 4), Color(0.9, 0.2, 0.2) if not elite else Color(1, 0.75, 0.2))
 	if elite or rare or boss or show_hp_t > 0:
@@ -862,7 +946,7 @@ func _draw() -> void:
 		var label := ename + "  Lv%d" % level
 		var fs := 11 if not (boss or named) else 13
 		var tw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var ly := -r * 1.7 - 10
+		var ly := -top - 10
 		draw_string_outline(f, Vector2(-tw / 2, ly), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.8))
 		draw_string(f, Vector2(-tw / 2, ly), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.85, 0.4) if (elite or boss) else Color(0.95, 0.95, 0.95))
 

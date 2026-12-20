@@ -35,6 +35,7 @@ and items that share each generic sprite. The briefs live in `scripts/gfx/sprite
 | `npcs/` | Town NPCs, named by slug (`bryn_tallow.png`); `npc.png` is the fallback |
 | `enemies/` | Generic bodies (`blob`, `beast`, `humanoid`, `flyer`, `construct`, `wolf`, `boar`, `stag`, `hare`), drawn at radius 16 and scaled per creature; `boss_crown` |
 | `enemies/creatures/` | Optional per-creature art, e.g. `the_rootmother.png` (untinted). See the README there. |
+| `enemies/units/` | Animated creatures from the sprite pack in `../assets/` (generated, see below): `<unit>/idle, run, attack, hit, death`, plus `units.json` (their manifest entries) and `creature_map.json` (creature name to unit) |
 | `props/` | Scenery. `name_0`, `name_1` ... are random variants; add more numbered files to get more variety |
 | `buildings/` | Town buildings, anchored at the bottom centre of their tile footprint |
 | `gather/` | Resource nodes plus `_depleted` states, crates and chests |
@@ -44,6 +45,24 @@ and items that share each generic sprite. The briefs live in `scripts/gfx/sprite
 | `items/id/` | Optional per-item icons, e.g. `iron_longsword.png` (untinted) |
 | `tiles/overworld/` | Terrain, each a 128x32 strip of four 32x32 variants |
 | `tiles/mine/`, `tiles/vault/` | Same layout, painted around mid-grey (0.5) and multiplied by the depth or vault theme colour |
+
+## Animated creatures from the sprite pack
+
+`python tools/art/import_units.py` (from the repo root) turns the animated sprite pack in `assets/` into game sprites:
+
+- every creature, guardian, rare boss, wildlife and cave creature gets a unit with idle, run, attack, hit and death
+  animations in `enemies/units/`. `enemy.gd` picks the animation from what the creature is doing, and plays the death
+  animation before the body fades.
+- the town NPCs in `npcs/` and the `vfx/hit` and `vfx/explosion` effects (converted to greyscale, so they still take
+  the element tint).
+
+Who looks like what is the `CREATURES`, `NPCS` and `FX` tables at the top of that script. Edit a line and rerun it; a
+unit written as `name@deg` is hue-shifted (`"f6_treant@-95"` is the green Rootmother). Then open the project in the
+editor, or run `--import`, so Godot imports the new PNGs.
+
+Order of precedence for a creature: `enemies/creatures/<slug>.png` (your own art), then its unit, then the generic body.
+Manifest entries can carry `scale` (a size multiplier, applied whenever the sprite is drawn) and `loop: false` (plays
+once and holds the last frame).
 
 ## Re-baking placeholders
 

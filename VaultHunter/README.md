@@ -2,7 +2,7 @@
 
 A 2D top-down sandbox ARPG for Godot 4.7, built from `crafting_data.json` (791 items, 548 recipes, 40 vaults) and the creature tables in `Info.md`.
 
-All art is **placeholder sprites** in `assets/sprites/`, which can be replaced file by file. See `assets/sprites/README.md` for the conventions and `assets/sprites/CATALOGUE.md` for the full list.
+Art lives in `assets/sprites/`. Creatures, town NPCs and the hit and explosion effects come from the animated sprite pack in the repo's `assets/` folder (run `python tools/art/import_units.py` to rebuild them). Everything else is placeholder sprites, which can be replaced file by file. See `assets/sprites/README.md` for the conventions and `assets/sprites/CATALOGUE.md` for the full list.
 
 ## Run
 

@@ -9,6 +9,7 @@ consistent set at the exact sizes and anchors the game expects. Run everything f
 | 1 | **Pixel art as code** (`pixel/*.py`) | tiles, icons, small props, the player | `python tools/art/make_pixel.py` |
 | 2 | **Blender models rendered to pixel art** (`blender/models.py`) | buildings, trees, stations, creatures | `python tools/art/make_blender.py` |
 | 3 | **AI candidates, cleaned up** (`ai/generate.py`) | quick variety, first drafts, img2img on 1 or 2 | see below |
+| 4 | **The animated sprite pack** in `assets/` (`import_units.py`) | creatures, NPCs, hit and explosion effects | `python tools/art/import_units.py` |
 
 Generators write to `tools/art/out/<method>/<key>.png` (staging; git ignores it). Add `--install`
 to copy into the game. The first time a placeholder is replaced, the original is kept in
@@ -102,3 +103,11 @@ detail passes on art made with option 1 or 2.
 1. Find its frame size, anchor and brief in `VaultHunter/assets/sprites/CATALOGUE.md`.
 2. Write a builder (`pixel/` or `blender/models.py`), stage it, and review it with `sheet.py`.
 3. Install it with `--install`, run `check.py`, and look at it in game with `--shots`.
+
+## 4. The animated sprite pack
+
+`assets/spriteframes/` (Godot SpriteFrames) and `assets/spritesheets/` hold about 700 animated units, 200 effects and
+370 icons. `duelyst.py` reads them (`load_frames("units", "f6_spiritwolf")`) and makes review sheets
+(`python tools/art/duelyst.py sheet units out.png f6_`). `import_units.py` maps creatures, NPCs and effects to them and
+writes the game sprites; see `VaultHunter/assets/sprites/README.md` for what it writes and how to remap.
+
